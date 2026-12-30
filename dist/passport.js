@@ -1,4 +1,4 @@
-import { siteUrl } from './site-paths.js'
+import { assetUrl } from './site-paths.js'
 // The nickname is optional and used only when drawing the downloaded card.
 // The QR points to the public programme, with no personal parameters.
 const image=src=>new Promise((resolve,reject)=>{
@@ -9,7 +9,7 @@ const image=src=>new Promise((resolve,reject)=>{
 })
 
 export async function downloadPassport(name,stops){
-  const [island,qr]=await Promise.all([image(siteUrl('assets/hero.webp')),image(siteUrl('assets/program-qr.svg')),document.fonts.ready])
+  const [island,qr]=await Promise.all([image(assetUrl('assets/hero.webp')),image(assetUrl('assets/program-qr.svg')),document.fonts.ready])
   const canvas=document.createElement('canvas')
   canvas.width=1080;canvas.height=1470
   const ctx=canvas.getContext('2d')

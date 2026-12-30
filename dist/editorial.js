@@ -1,6 +1,6 @@
-import { siteRoot, siteUrl } from './site-paths.js'
+import { assetUrl, siteRoot, siteUrl } from './site-paths.js'
 // Visitor responses stay in the current dialog and are never posted.
-const image = name => siteUrl('assets/pulse-' + name + '.webp')
+const image = name => assetUrl('assets/pulse-' + name + '.webp')
 const btn = (label, attrs, variant = 'dark') => `<button type="button" class="btn btn-${variant}" ${attrs}>${label}</button>`
 const source = (url, label) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
 const pick = (el, selector) => el.querySelector(selector)

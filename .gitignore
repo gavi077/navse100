@@ -13,4 +13,3 @@ __pycache__/
 *.pem
 *.zip
 .DS_Store
-.pages/

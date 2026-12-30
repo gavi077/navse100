@@ -1,0 +1,11 @@
+# The repository root contains the HTML Pages serves. The same media and
+# modules are shared with the standalone build in dist.
+exclude:
+  - README.md
+  - art
+  - build.cjs
+  - "*.mjs"
+  - office
+  - scripts
+  - server
+  - tests
