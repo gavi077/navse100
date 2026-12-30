@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zdorovo-na-vse-100-2027.blossomingcoot5.chatgpt.site/sitemap.xml

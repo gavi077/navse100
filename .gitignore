@@ -1,0 +1,5 @@
+node_modules/
+.env*
+data/previous/
+art/frames/
+art/island

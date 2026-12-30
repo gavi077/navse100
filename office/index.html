@@ -1,0 +1,14 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Здорово на все 100! · Кабинет</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><strong>Здорово на все 100!</strong><span>Кабинет организатора</span><span id="role"></span><button id="logout" hidden>Выйти</button></header>
+<main>
+<form id="login"><h1>Вход в кабинет</h1><p>Введите ключ своей роли из терминала, где запущен кабинет.</p><label>Ключ доступа<input id="secret" type="password" required autocomplete="off"></label><button>Войти</button></form>
+<div id="work" hidden>
+<nav></nav><h1 id="heading"></h1>
+<section class="tools"><input id="search" type="search" placeholder="Поиск по всем полям" aria-label="Поиск"><select id="filter" aria-label="Фильтр по роли"></select>
+<button id="add">Добавить</button><button id="import">Импорт</button><input hidden type="file" id="file" multiple>
+<button id="json">Скачать JSON</button><button id="csv">Скачать CSV</button>
+<button id="build">Собрать сайт</button></section>
+<p id="help"></p><p id="count"></p><div id="rows"></div>
+</div><p id="status" role="status"></p></main>
+<dialog><form id="record"><h2></h2><div id="fields"></div><p id="error" role="alert"></p><div class="tools"><button>Сохранить</button><button type="button" id="cancel">Отмена</button></div></form></dialog>
+<script type="module" src="/app.js"></script></body></html>

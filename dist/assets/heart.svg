@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 100"><defs>
+<linearGradient id="outline" x2=".18" y2="1"><stop stop-color="#f5ffdc"/><stop offset=".55" stop-color="#d8ff98"/><stop offset="1" stop-color="#adff83"/></linearGradient>
+<radialGradient id="glass" cx="50%" cy="68%" r="68%"><stop stop-color="#5ecf62" stop-opacity=".78"/><stop offset=".71" stop-color="#66d477" stop-opacity=".88"/><stop offset=".9" stop-color="#c9ff96" stop-opacity=".71"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></radialGradient>
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+<path id="heart" d="M55 84C39 69 14 52 14 33C14 12 38 5 55 24C71 4 96 13 96 34C96 50 71 74 55 84Z"/>
+<path id="pulse" d="M1 49H33l6-10 8 24 10-32 8 24 7-11 4 5h32"/>
+</defs><use href="#heart" fill="#7cff8b" opacity=".66" filter="url(#glow)" stroke="#a0ffa2" stroke-width="6"/><use href="#heart" fill="url(#glass)" stroke="url(#outline)" stroke-width="2.7"/><path d="M20 32Q25 12 42 22M64 23Q79 11 89 29" fill="none" stroke="#edfff6" stroke-linecap="round" opacity=".91" stroke-width="4" filter="url(#glow)"/><g stroke-linejoin="round" fill="none"><use href="#pulse" stroke="#e5ff74" stroke-width="6" filter="url(#glow)"/><use href="#pulse" stroke="#faffcf" stroke-width="2.6"/></g></svg>
