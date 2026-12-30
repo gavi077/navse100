@@ -25,7 +25,7 @@ const ff=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','rawvideo'
   ...target('island-small',480,28.5),...target('island',640,27)],{stdio:['pipe','ignore','inherit']})
 const done=once(ff,'exit')
 for(let i=0;i<count;i++){
-  const id=Math.floor(i/2),path='art/frames/'+String(id).padStart(3,'0')+(i%2?'-mid':'')+'.data'
+  const id=Math.floor(i/2),path=(process.env.FRAMES_DIR||'art/frames')+'/'+String(id).padStart(3,'0')+(i%2?'-mid':'')+'.data'
   const fd=fs.openSync(path,'r')
   if(fs.readSync(fd,plane)!==plane.length)throw Error('missing frame '+i)
   fs.closeSync(fd)

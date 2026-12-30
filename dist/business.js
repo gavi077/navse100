@@ -1,3 +1,5 @@
+import { containsSecret, draftFieldError, draftCsv } from './privacy.js'
+
 const one = (q, root=document) => root.querySelector(q)
 const all = (q, root=document) => Array.from(root.querySelectorAll(q))
 const safe = text => String(text ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -60,6 +62,19 @@ const region = {key:'region',label:'Регион',example:'Москва'}
 const link = {key:'url',label:'Сайт, если есть',type:'url',optional:true,example:'https://example.org'}
 const days = ['13 августа','14 августа','15 августа','Все три дня']
 const names = {name:'Имя и фамилия',email:'Электронная почта'}
+const contactFields = [{key:'name',label:names.name}, {key:'email',label:names.email,type:'email'}]
+const options = {
+  sponsor: [
+    {key:'zone', label:'Площадка', options:['Зона бесплатных чекапов','Лекторий долголетия','Экомаркет регионов','Открытые тренировки','Стенд конкурса проектов']},
+    {key:'support', label:'Формат поддержки', options:['Поддержка площадки','Оборудование','Поддержка программы','Другой формат']},
+    {key:'branding', label:'Как представить бренд?', wide:true, options:['Оформление зоны','Совместное занятие','Материалы для гостей','Обсудить с командой']}
+  ],
+  exhibitor: [
+    {key:'area',label:'Площадь стенда, м²',type:'number',example:'12'},
+    {key:'demo',label:'Формат стенда',options:['Показ продукта','Мастер-класс','Консультации','Другой формат']},
+    {key:'equipment',label:'Что нужно на площадке?',wide:true,options:['Розетки и свет','Доступ к сети и розетки','Вода и розетки','Только место','Особые условия']}
+  ]
+}
 const roles = {
   visitor: {name:'Посетитель',title:'Иду на фестиваль',fields:[
     {key:'visit',label:'Когда планируете прийти?',options:days,wide:true}
@@ -72,14 +87,14 @@ const roles = {
   ]},
   sponsor: {name:'Спонсор',title:'Предложение спонсора',fields:[
     organisation,
-    {key:'support',label:'Формат поддержки',options:['Поддержка площадки','Оборудование','Поддержка программы','Другой формат']},
-    link,
+    ...options.sponsor,
+    {...link,wide:true},
     {key:'idea',label:'Предложение для фестиваля',type:'textarea',example:'Оборудовать зону отдыха для гостей открытых тренировок.'}
   ]},
   exhibitor: {name:'Экспонент',title:'Заявка на стенд',fields:[
     organisation,
-    {key:'area',label:'Площадь стенда, м²',type:'number',example:'12'},
-    link,
+    ...options.exhibitor,
+    {...link,wide:true},
     {key:'product',label:'Продукт и оборудование',type:'textarea',example:'Спортивный инвентарь. Понадобится стойка для демонстрации.'}
   ]},
   contestant: {name:'Конкурсант',title:'Конкурс проектов',fields:[
@@ -114,30 +129,28 @@ const inputFor = (field, values)=>{
   }
   return '<label class="biz-field'+(field.wide||field.type==='textarea'?' biz-wide':'')+'"><span>'+safe(field.label)+'</span>'+control+'</label>'
 }
-const consentText = 'Соглашаюсь на обработку указанных данных в браузере для подготовки черновика заявки.'
+const consentText = 'Соглашаюсь на обработку моих персональных данных на этом устройстве для подготовки черновика до закрытия формы.'
 function registrationContent(role, values={}) {
   const spec=roles[role]
-  const fields=[
-    {key:'name',label:names.name}, {key:'email',label:names.email,type:'email'}, ...spec.fields
-  ]
+  const fields=[...contactFields,...spec.fields]
   return `<div class="biz-register">
     <div class="eyebrow">Фестиваль · 2027</div>
     <h2>${spec.title}</h2>
     <div class="biz-notice">
-      <span>Демоверсия. Данные останутся в браузере до закрытия формы.</span>
+      <span>Демоверсия без отправки заявки. Используйте тестовые данные.</span>
       <button type="button" class="biz-link" data-biz-example>Заполнить примером</button>
     </div>
-    <form id="biz-form" autocomplete="off" method="dialog">
+    <form id="biz-form" autocomplete="off" autocorrect="off" spellcheck="false" method="dialog">
       <div class="biz-grid">
         <label class="biz-field biz-wide"><span>Формат участия</span>
           <select name="role" data-biz-role>${Object.entries(roles).map(([key,item])=>`<option value="${key}"${key===role?' selected':''}>${item.name}</option>`).join('')}</select>
         </label>
-        ${role==='contestant'?'<p class="biz-wide biz-deadlines">Приём заявок пока не объявлен. Сроки, номинации и условия появятся в положении о конкурсе.</p>':''}
+        ${role==='contestant'?'<p class="biz-wide biz-deadlines">Предварительный срок подачи — до 15 июля 2027 года. Приём ещё не открыт.</p>':''}
         ${fields.map(f=>inputFor(f,values)).join('')}
       </div>
       <label class="biz-consent"><input type="checkbox" name="consent" required><span>${consentText}</span></label>
       <details class="biz-privacy"><summary>Как обрабатываются данные?</summary>
-        <p>Можно использовать вымышленные данные. Не указывайте сведения о здоровье. Форма работает на вашем устройстве и не передаёт данные организаторам. Чтобы отозвать согласие, закройте форму. Скачанные файлы можно удалить на устройстве.</p>
+        <p>Форма использует имя, почту и сведения об участии только для черновика. Организаторы и ИИ-гид их не получают. Не указывайте пароли, номера документов и сведения о здоровье. Чтобы отозвать согласие и удалить черновик, закройте форму. Скачанные файлы нужно удалить отдельно.</p>
       </details>
       <button type="submit" class="btn btn-dark">Подготовить черновик</button>
     </form>
@@ -152,7 +165,10 @@ function replaceRegistration(html, focus='h2') {
   target.outerHTML=html
   const box=one('#dialog-body .biz-register')
   const dialog=box.closest('dialog')
-  if (dialog) dialog.scrollTop=0
+  if (dialog) {
+    dialog.scrollTop=0
+    dialog.setAttribute('aria-label',one('h2',box).textContent)
+  }
   one('#dialog-body').scrollTop=0
   const dest=one(focus,box)
   if (dest) {
@@ -168,7 +184,7 @@ function startRegistration(trigger) {
     replaceRegistration(`<div class="biz-register">
       <div class="eyebrow">Конкурс проектов · 2027</div>
       <h2>Условия и сроки</h2>
-      <p>Открытие приёма заявок пока не объявлено. Сроки, номинации и требования к участникам появятся в официальном положении конкурса.</p>
+      <p>Предварительный срок подачи — до 15 июля 2027 года. Приём ещё не открыт. Условия бесплатного участия, презентации на ВДНХ и сроки подтвердит оргкомитет в положении о конкурсе.</p>
       <p>Уже сейчас можно описать свой проект, его пользу и подтверждённые результаты. Сохраните черновик, чтобы вернуться к нему после открытия конкурса.</p>
       <div class="biz-actions">
         <button type="button" class="btn btn-dark" data-biz-project>Подготовить проект</button>
@@ -202,18 +218,23 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('change',e=>{
   if (!e.target.matches('[data-biz-role]')) return
-  const old = Object.fromEntries(new FormData(e.target.form))
-  replaceRegistration(registrationContent(old.role, {name:old.name,email:old.email,organisation:old.organisation,url:old.url}),'[data-biz-role]')
+  const role=e.target.value
+  if (!has(roles, role)) return
+  const form=e.target.form
+  const kept={}
+  // Drop role-specific details and reset consent. Never carry over invalid data.
+  for (const field of [...contactFields,organisation,link]) {
+    const value=form.elements.namedItem(field.key)?.value.trim()
+    if (value && !draftFieldError(field,value)) kept[field.key]=value
+  }
+  replaceRegistration(registrationContent(role,kept),'[data-biz-role]')
 })
 document.addEventListener('input',e=>{
-  if (e.target.matches('#biz-form input, #biz-form textarea')) e.target.setCustomValidity('')
+  if (e.target.matches('#biz-form input, #biz-form textarea, #biz-form select')) {
+    e.target.setCustomValidity(containsSecret(e.target.value) ? 'Удалите пароль, код доступа или ключ.' : '')
+  }
 })
 
-const csvCell=value=>{
-  let text=String(value??'').replace(/[\t\n\r]+/g,' ')
-  if (/^[\s\u0000-\u001f]*[=+@\-]/.test(text)) text="'"+text
-  return '"'+text.replace(/"/g,'""')+'"'
-}
 function download(name,type,text) {
   const url=URL.createObjectURL(new Blob([text],{type}))
   const a=document.createElement('a')
@@ -222,7 +243,7 @@ function download(name,type,text) {
   document.body.append(a)
   a.click()
   a.remove()
-  setTimeout(()=>URL.revokeObjectURL(url),30000)
+  setTimeout(()=>URL.revokeObjectURL(url),1500)
 }
 function calendar(visit) {
   const index=days.indexOf(visit)
@@ -235,56 +256,141 @@ function calendar(visit) {
     'SUMMARY:Здорово на все 100!','LOCATION:Москва\\, ВДНХ\\, павильон № 55','STATUS:TENTATIVE',
     'END:VEVENT','END:VCALENDAR',''].join('\r\n')
 }
-function review(values) {
-  const spec=roles[values.role]
-  const entries=[['Формат участия',spec.name],[names.name,values.name],[names.email,values.email],...spec.fields.filter(f=>values[f.key]).map(f=>[f.label,values[f.key]])]
-  const {role,name,email,consent,...fields}=values
-  const campaign=new URLSearchParams(window.location.search)
-  const utm=Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].filter(k=>campaign.has(k)).map(k=>[k,campaign.get(k).slice(0,200)]))
-  const draft={
-    schemaVersion:1,season:2027,status:'draft',role,contact:{name,email},fields,utm,
-    consent:{scope:'local-draft',text:consentText,accepted:consent==='on',timestamp:new Date().toISOString()}
+
+// The configurator and registration use the same definitions. Edits here never
+// encounter or request contact details.
+function configure(role) {
+  if (!has(options,role)) return
+  const values={area:'12'}
+  replaceRegistration(`<div class="biz-register">
+    <div class="eyebrow">ВДНХ · Павильон № 55</div>
+    <h2>Подберите формат участия</h2>
+    <div class="biz-choice" role="group" aria-label="Вариант участия">
+      ${Object.keys(options).map(key=>`<button type="button" data-config-role="${key}" aria-pressed="${key===role}">${roles[key].name}</button>`).join('')}
+    </div>
+    <form id="biz-config" autocomplete="off" method="dialog">
+      <div class="biz-grid">${options[role].map(field=>inputFor(field,values)).join('')}</div>
+      <output class="biz-estimate" aria-live="polite"></output>
+      <p class="biz-pricing">Пожелания перейдут в черновик. Доступность и стоимость уточнит оргкомитет.</p>
+      <button class="btn btn-dark" type="submit">Перейти к заявке</button>
+    </form>
+  </div>`)
+  const form=one('#biz-config')
+  function refresh() {
+    const current=Object.fromEntries(new FormData(form))
+    const estimate=one('output',form)
+    if (role==='sponsor') {
+      estimate.textContent=`${current.zone} · ${current.support} · ${current.branding}`
+    } else {
+      estimate.textContent=form.elements.area.validity.valid
+        ? `Стенд ${Number(current.area).toLocaleString('ru-RU')} м² · ${current.demo} · ${current.equipment}`
+        : 'Укажите желаемую площадь стенда.'
+    }
   }
+  refresh()
+  form.addEventListener('input',refresh)
+  form.addEventListener('submit',e=>{
+    e.preventDefault()
+    const selected=readFields(form,options[role])
+    if (selected) replaceRegistration(registrationContent(role,selected),'[name=name]')
+  })
+}
+document.addEventListener('click', e=>{
+  const option=e.target.closest('[data-config-role]')
+  if (!option) return
+  configure(option.dataset.configRole)
+  if (option.matches('[aria-pressed]')) one('.biz-choice [aria-pressed=true]')?.focus()
+})
+
+// Read role-specific fields only. Query parameters, tracking data and unknown
+// controls cannot enter a draft, even if they share an expected form name.
+function readFields(form,fields) {
+  const values={}
+  for (const field of fields) {
+    const input=form.elements.namedItem(field.key)
+    if (!input || typeof input.setCustomValidity!=='function') return
+    const value=input.value.trim()
+    input.setCustomValidity(draftFieldError(field,value))
+    if (value) values[field.key]=value
+  }
+  if (form.reportValidity()) return values
+}
+function review(role,values) {
+  const spec=roles[role]
+  const {name,email,...fields}=values
+  const draft={
+    schemaVersion:1,season:2027,status:'draft',role,contact:{name,email},fields,
+    consent:{scope:'local-draft',text:consentText,accepted:true,timestamp:new Date().toISOString()}
+  }
+  const entries=[['Формат участия',spec.name],...[...contactFields,...spec.fields]
+    .filter(field=>values[field.key]).map(field=>[field.label,values[field.key]])]
   replaceRegistration(`<div class="biz-register">
     <div class="eyebrow">Фестиваль · 2027</div>
     <h2>Черновик готов</h2>
-    <p>Заявка не отправлена. Скачайте файл перед закрытием, чтобы сохранить данные.</p>
-    <dl class="biz-review">${entries.map(([key,value])=>`<dt>${safe(key)}</dt><dd>${safe(value)}</dd>`).join('')}</dl>
+    <p>Заявка не отправлена. После закрытия этого окна данные исчезнут.</p>
+    <div class="biz-notice">
+      <span>${spec.name} · Данные скрыты</span>
+      <button class="biz-link" type="button" data-biz-show aria-expanded="false" aria-controls="biz-preview">Проверить данные</button>
+    </div>
+    <dl class="biz-review" id="biz-preview" hidden></dl>
+    <p class="biz-disclosure">Файлы CSV и JSON содержат введённые данные без шифрования. Скачивайте их только на своё устройство.</p>
     <div class="biz-actions">
-      <button class="btn btn-dark" type="button" data-biz-csv>Скачать для Excel</button>
-      <button class="btn btn-light" type="button" data-biz-edit>Изменить</button>
+      <button class="btn btn-dark" type="button" data-biz-csv>Скачать CSV для Excel</button>
+      <button class="btn btn-light" type="button" data-biz-json>Скачать JSON</button>
     </div>
     <div class="biz-actions">
+      <button class="biz-link" type="button" data-biz-edit>Изменить</button>
       ${role==='visitor'?'<button type="button" class="biz-link" data-biz-calendar>Добавить в календарь</button>':''}
-      <button type="button" class="biz-link" data-biz-json>Скачать JSON для CRM</button>
+      <button class="biz-link" type="button" data-biz-clear>Удалить черновик</button>
     </div>
   </div>`)
-  one('[data-biz-edit]').onclick=()=>replaceRegistration(registrationContent(role,values))
-  one('[data-biz-json]').onclick=()=>download(role+'.json','application/json;charset=utf-8',JSON.stringify(draft,null,2))
-  one('[data-biz-csv]').onclick=()=>{
-    const rows=[['Сезон','2027'],['Статус','Черновик'],...entries,['Согласие',consentText],['Дата и время UTC',draft.consent.timestamp],...Object.entries(utm)]
-    const csv=[0,1].map(i=>rows.map(row=>csvCell(row[i])).join(';')).join('\r\n')
-    download(role+'.csv','text/csv;charset=utf-8','\ufeff'+csv+'\r\n')
+  const preview=one('#biz-preview')
+  const toggle=one('[data-biz-show]')
+  toggle.onclick=()=>{
+    const show=preview.hidden
+    preview.hidden=!show
+    toggle.setAttribute('aria-expanded',String(show))
+    toggle.textContent=show?'Скрыть данные':'Проверить данные'
+    one('.biz-register .biz-notice span').textContent=spec.name+(show?' · Проверка':' · Данные скрыты')
+    preview.replaceChildren()
+    if (show) {
+      for (const [key,value] of entries) {
+        const dt=document.createElement('dt'),dd=document.createElement('dd')
+        dt.textContent=key
+        dd.textContent=value
+        preview.append(dt,dd)
+      }
+    }
   }
+  one('[data-biz-edit]').onclick=()=>replaceRegistration(registrationContent(role,values))
+  one('[data-biz-clear]').onclick=()=>window.closeDialog()
+  one('[data-biz-json]').onclick=()=>download(role+'.json','application/json;charset=utf-8',JSON.stringify(draft,null,2))
+  one('[data-biz-csv]').onclick=()=>download(role+'.csv','text/csv;charset=utf-8',draftCsv(draft,entries))
   if (role==='visitor') one('[data-biz-calendar]').onclick=()=>download('festival.ics','text/calendar;charset=utf-8',calendar(fields.visit))
 }
 document.addEventListener('submit',e=>{
   const form=e.target
   if (form.id!=='biz-form') return
   e.preventDefault()
-  const values={}
-  for (const [key,raw] of new FormData(form)) {
-    const value=raw.trim()
-    const input=form.elements.namedItem(key)
-    if (input.required && !value) input.setCustomValidity('Заполните поле.')
-    else if (input.type==='text' && value.length<2) input.setCustomValidity('Укажите не менее двух символов.')
-    values[key]=value
-  }
-  if (form.reportValidity()) review(values)
+  const role=form.elements.namedItem('role').value
+  if (!has(roles,role) || !form.elements.namedItem('consent').checked) return
+  const values=readFields(form,[...contactFields,...roles[role].fields])
+  if (values) review(role,values)
 })
-// A dismissed draft must also be removed if its host keeps closed dialog content mounted.
-document.addEventListener('close',e=>{
-  if (e.target instanceof HTMLDialogElement && !e.target.open) {
-    e.target.querySelector('#dialog-body .biz-register')?.remove()
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) one('[data-biz-show][aria-expanded=true]')?.click()
+})
+function clearRegistration() {
+  one('#dialog-body .biz-register')?.remove()
+}
+// Remove data before the browser takes a back/forward cache snapshot.
+window.addEventListener('pagehide',()=>{
+  if (one('#dialog-body .biz-register')) {
+    clearRegistration()
+    window.closeDialog()
   }
+})
+document.addEventListener('reset-dialog',clearRegistration)
+document.addEventListener('close',e=>{
+  if (e.target.id==='modal' && !e.target.open) clearRegistration()
 },true)

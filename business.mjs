@@ -48,6 +48,7 @@ const icons = {
   spark:'<path d="M9 4c1 6 2 7 7 8-5 1-6 2-7 8-1-6-2-7-7-8 5-1 6-2 7-8Z M18 2v7m-3.5-3.5h7M19 15v6m-3-3h6"/>',
   expo:'<path d="M4 12v9h16v-9M9 21v-6h6v6M2 9l3-6h14l3 6M2 9a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0M7 9l1-6m9 6-1-6m-4 6V3"/>',
   press:'<path d="M4 7H2v12a2 2 0 0 0 2 2h16M6 3v16a2 2 0 0 1-2 2m2-18h16v16a2 2 0 0 1-2 2"/><rect x="10" y="7" width="4" height="4" rx=".5"/><path d="M17 7h2m-2 4h2m-9 4h9m-9 3h6"/>',
+  tune:'<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',
   compare:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 9h20"/>',
   file:'<path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM14 2v5h5m-11 5h7m-7 4h5"/>',
   download:'<path d="M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/>',
@@ -58,6 +59,13 @@ function icon(name) {
 }
 function registerButton(item) {
   return `<button type="button" class="btn biz-accent" data-register="${esc(item.role)}" data-pk="${esc(item.label)}">${esc(item.cta)}</button>`
+}
+
+function metrics(item) {
+  if (item.role==='sponsor') return 'Посещаемость зоны и число участников совместных активностей.'
+  if (item.role==='exhibitor') return 'Число демонстраций продукта и запросов на консультацию.'
+  if (item.id==='press') return 'Охват публикаций и переходы к программе фестиваля.'
+  return 'Посещаемость занятия и доля участников, оставивших отзыв.'
 }
 
 const partnerWaves = `<svg class="biz-lines" aria-hidden="true" viewBox="0 0 960 740" fill="none">
@@ -75,17 +83,20 @@ export const partners = `<section class="section biz-partners" id="partners" ari
         <div class="eyebrow">Сотрудничество · 2027</div>
         <h2 id="biz-partner-heading">Партнёрам фестиваля</h2>
       </div>
-      <button type="button" class="btn biz-compare" data-biz-compare>${icon('compare')}Сравнить пакеты</button>
+      <div class="biz-tools">
+        <button type="button" class="btn biz-compare" data-biz-compare>${icon('compare')}Сравнить пакеты</button>
+        <button type="button" class="btn biz-compare" data-config-role="sponsor">${icon('tune')}Подобрать формат</button>
+      </div>
     </div>
     <div class="biz-showcase">
       <div class="biz-tabs" role="tablist" aria-label="Форматы партнёрства" aria-orientation="vertical">
-        ${packages.map((p,i)=>`<button type="button" role="tab" id="biz-tab-${p.id}" aria-controls="biz-panel-${p.id}" aria-selected="${i===0}" tabindex="${i===0?'0':'-1'}">${icon(p.icon)}<span>${esc(p.label)}</span></button>`).join('')}
+        ${packages.map((p,i)=>`<button type="button" role="tab" id="biz-tab-${esc(p.id)}" aria-controls="biz-panel-${esc(p.id)}" aria-selected="${i===0}" tabindex="${i===0?'0':'-1'}">${icon(p.icon)}<span>${esc(p.label)}</span></button>`).join('')}
       </div>
       <div class="biz-products">
-        ${packages.map((p,i)=>`<div class="biz-offer" id="biz-panel-${p.id}" role="tabpanel" aria-labelledby="biz-tab-${p.id}" ${i?'hidden':''}>
+        ${packages.map((p,i)=>`<div class="biz-offer" id="biz-panel-${esc(p.id)}" role="tabpanel" aria-labelledby="biz-tab-${esc(p.id)}" ${i?'hidden':''}>
           <h3>${esc(p.title)}</h3>
           <p>${esc(p.offer)}</p>
-          <dl><dt>Аудитория</dt><dd>${esc(p.audience)}</dd><dt>Пример</dt><dd>${esc(p.example)}</dd>${p.cost?`<dt>Стоимость</dt><dd>${esc(p.cost)}</dd>`:''}</dl>
+          <dl><dt>Аудитория</dt><dd>${esc(p.audience)}</dd><dt>Пример</dt><dd>${esc(p.example)}</dd><dt>Что оценить</dt><dd>${esc(metrics(p))}</dd>${p.cost?`<dt>Стоимость</dt><dd>${esc(p.cost)}</dd>`:''}</dl>
           <div class="biz-actions">${registerButton(p)}
             ${p.id==='press'?'<button class="biz-link" type="button" data-register="media">Аккредитация СМИ</button>':'<a class="biz-link" href="#documents">Бриф партнёра</a>'}
           </div>
@@ -121,7 +132,7 @@ export const exhibitors = `<section id="exhibitors" class="section biz-expo" ari
         <h2 id="biz-expo-heading">Экспонентам</h2>
         <p>Для участия в выставке опишите продукт, укажите площадь стенда и оборудование. Условия размещения и стоимость пока уточняются.</p>
       </div>
-      <button class="btn btn-dark" type="button" data-register="exhibitor">Заявка на стенд</button>
+      <button class="btn btn-dark" type="button" data-config-role="exhibitor">Настроить стенд</button>
     </div>
   </div>
 </section>`
@@ -130,7 +141,7 @@ const competitionFaq = [
   ['Кто может участвовать?', 'Окончательные требования к участникам и перечень номинаций появятся в положении о конкурсе. Пока можно подготовить описание команды и указать, в каком городе или регионе работает проект.'],
   ['Как рассказать о проекте?', 'Начните с проблемы и людей, которым вы помогаете. Опишите одно конкретное действие вашей команды. Например, как устроена первая встреча участника с инструктором и что происходит после неё.'],
   ['Чем подтвердить результаты?', 'Сопоставьте показатели за одинаковые периоды, объясните, как их измеряли, и приложите ссылку на открытый отчёт. Используйте только обезличенные данные. Критерии оценки и состав экспертной комиссии пока не опубликованы.'],
-  ['Когда подавать заявку?', 'Приём заявок на конкурс 2027 года пока не объявлен. Точные сроки и официальное положение появятся в разделе «Документы». До открытия приёма можно подготовить черновик на своём устройстве.']
+  ['Когда подавать заявку?', 'Предварительный срок подачи — до 15 июля 2027 года. Приём ещё не открыт. Планируется бесплатное участие и презентация проектов на ВДНХ. Точные сроки и условия появятся в разделе «Документы».']
 ]
 export const competition = `<section id="competition" class="section biz-competition" aria-labelledby="biz-contest-heading">
   <div class="wrap">
@@ -138,6 +149,7 @@ export const competition = `<section id="competition" class="section biz-competi
       <div class="eyebrow">Всероссийский конкурс · 2027</div>
       <h2 id="biz-contest-heading">Конкурс оздоровительных проектов</h2>
       <p class="lead">Помогаете людям сохранять здоровье и оставаться активными? Расскажите о своей практике и её результатах.</p>
+      <p class="biz-deadline">Предварительный срок подачи — до 15 июля 2027 года</p>
       <div class="biz-actions">
         <button type="button" class="btn btn-dark" data-register="contestant">Подать проект</button>
         <a class="biz-link" href="#winners">Победители 2026 года</a>
@@ -200,6 +212,9 @@ export const winners = `<section id="winners" class="section biz-winners" aria-l
       </div>
       <div class="biz-winner-list">${published.map(winnerCard).join('')}</div>
       <p class="biz-result-note" role="status">${published.length?'':'Список за 2026 год ожидает подтверждения оргкомитета.'}</p>
+    </div>
+    <div class="biz-award-next">
+      <span>Подготовьте описание своего проекта к новому сезону.</span>
       <button class="btn btn-dark" type="button" data-register="contestant">Подать заявку на конкурс 2027</button>
     </div>
   </div>
@@ -231,7 +246,7 @@ export const guides = [
       ['Решение','Опишите путь участника от первой встречи до результата. Чем этот подход отличается от существующих практик?'],
       ['Результаты','Сроки, число участников, измеримые изменения. Укажите методику измерения и ссылку на открытый источник. Используйте обезличенные сведения.'],
       ['Продолжение','Какие ресурсы нужны команде и можно ли повторить проект в другом регионе?'],
-      ['Подача заявки','После публикации официального положения сверьте с ним номинации, критерии, требования и сроки.']
+      ['Подача заявки','Предварительный срок подачи — до 15 июля 2027 года. После публикации официального положения сверьте с ним номинации, критерии, требования и сроки.']
     ]
   }
 ]

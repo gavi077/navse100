@@ -1,3 +1,4 @@
+import { landmarks } from './landmarks.js'
 // Orthographic projection and depth convention match art/island.cpp. Positive
 // Z faces the visitor. The depth plane carries the distance along the view ray.
 import { fountain, wheel } from './water.js'
@@ -208,6 +209,7 @@ export class IslandRenderer{
     if(this.zone===undefined||this.zone===3||this.zone===2)fountain(this,t)
     this.emission=false
     crowd(this,t,loop)
+    if(this.zone===undefined)landmarks(this,t)
     return this.pixels
   }
 }

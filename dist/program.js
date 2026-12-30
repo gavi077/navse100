@@ -1,5 +1,5 @@
 const S = (root, selector) => Array.from(root.querySelectorAll(selector));
-const statuses = ['Предстоит','Идёт сейчас','Завершено'];
+const statuses = ['Предстоит','Идёт сейчас','Завершено','В планах'];
 
 function exportSchedule(root) {
   const data = root.querySelector('.prg-sessions');
@@ -63,7 +63,7 @@ function initSchedule(root) {
 
 function updateStatus(node, today) {
   const {start,end} = node.dataset;
-  const status = today<start?0:today<=end?1:2;
+  const status = !start || !end ? 3 : today<start?0:today<=end?1:2;
   node.dataset.status=String(status);
   const label = node.querySelector('.geo-status');
   if (label) label.textContent=statuses[status];
@@ -83,7 +83,7 @@ function initMapOrArchive(root) {
     const visible = new Set();
     for (const item of rows) {
       const d = item.dataset;
-      const matchesYear = !year.value || d.start.startsWith(year.value);
+      const matchesYear = !year.value || d.year===year.value;
       const matchesStatus = archive?d.status==='2':!status.value || status.selectedIndex===Number(d.status)+1;
       const matchesCity = !city?.value || city.value===d.city;
       item.hidden = !(matchesYear && matchesStatus && matchesCity);
@@ -111,13 +111,17 @@ function initMapOrArchive(root) {
     render();
     year.focus();
   });
-  root.addEventListener('change',render);
+  root.addEventListener('change',()=>{
+    render();
+    const list=root.querySelector('.geo-list');
+    if(list)list.scrollTop=0;
+  });
   function refresh(today) {
     rows.forEach(node=>updateStatus(node,today));
     markers.forEach(node=>updateStatus(node,today));
     if (archive) {
       for (const item of rows.filter(el=>el.dataset.status==='2')) {
-        const y = item.dataset.start.slice(0,4);
+        const y = item.dataset.year;
         if (!Array.from(year.options).some(opt=>opt.value===y)) year.add(new Option(y,y),1);
         const name = item.dataset.city;
         if (!Array.from(city.options).some(opt=>opt.value===name)) city.add(new Option(name,name));

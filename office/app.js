@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id)
 const titles={winners:'Победители',packages:'Партнёрские пакеты',articles:'Новости',schedule:'Программа',cities:'Города',speakers:'Спикеры',drafts:'Черновики заявок'}
 const roles={visitor:'Посетитель',partner:'Партнёр',sponsor:'Спонсор',exhibitor:'Экспонент',contestant:'Конкурсант',speaker:'Спикер',media:'СМИ'}
-const labels={name:'Название или имя',region:'Регион',city:'Город',category:'Категория или номинация',season:'Год',status:'Статус',image:'Изображение',summary:'Описание',results:'Подтверждённые результаты',url:'Сайт',approved:'Подтверждено оргкомитетом',published:'Включить в сборку',id:'Идентификатор',role:'Тип заявки',icon:'Иконка',label:'Подпись',title:'Заголовок',audience:'Аудитория',offer:'Условия',example:'Пример',cta:'Текст кнопки',cost:'Стоимость',day:'Дата',date:'Дата',start:'Начало',end:'Завершение',venue:'Площадка',track:'Направление',description:'Описание',speakerId:'Идентификатор спикера',citySlug:'Код города',sample:'Пример расписания',slug:'Код страницы',type:'Тип события',coords:'Долгота, широта',theme:'Тема',body:'Текст',registration:'Показывать регистрацию',position:'Должность',photo:'Фото',bio:'Биография',topic:'Тема выступления',author:'Автор',alt:'Описание иллюстрации',documentUrl:'Ссылка на программу'}
+const labels={name:'Название или имя',region:'Регион',city:'Город',category:'Категория или номинация',season:'Год',plannedYear:'Планируемый год, если нет дат',status:'Статус',image:'Изображение',summary:'Описание',results:'Подтверждённые результаты',url:'Сайт',approved:'Подтверждено оргкомитетом',published:'Включить в сборку',id:'Идентификатор',role:'Тип заявки',icon:'Иконка',label:'Подпись',title:'Заголовок',audience:'Аудитория',offer:'Условия',example:'Пример',cta:'Текст кнопки',cost:'Стоимость',day:'Дата',date:'Дата',start:'Начало',end:'Завершение',venue:'Площадка',track:'Направление',description:'Описание',speakerId:'Идентификатор спикера',citySlug:'Код города',sample:'Пример расписания',slug:'Код страницы',type:'Тип события',coords:'Долгота, широта',theme:'Тема',body:'Текст',registration:'Показывать регистрацию',position:'Должность',photo:'Фото',bio:'Биография',topic:'Тема выступления',author:'Автор',alt:'Описание иллюстрации',documentUrl:'Ссылка на программу'}
 let token,session,key,rows=[],revision,selected
 const status=message=>$('status').textContent=message
 async function api(action,params={}){
@@ -47,6 +47,7 @@ async function openList(k){
   $('add').hidden=k==='drafts'
   $('file').accept=k==='drafts'?'.json,.csv':'.json'
   $('help').textContent=k==='drafts'?'Только тестовые данные. Загрузите CSV или JSON из формы сайта. Черновики хранятся до остановки сервера.':k==='winners'?'В сборку включаются только подтверждённые и отмеченные к публикации проекты.':'Сохранение обновляет исходные данные. Для обновления сайта нужна отдельная сборка.'
+  if(k==='cities')$('help').textContent='Для запланированного города укажите только год. Когда даты подтверждены, очистите поле года и заполните обе даты. Затем можно открыть регистрацию.'
   load(data)
 }
 $('search').oninput=$('filter').onchange=render
@@ -60,7 +61,7 @@ function render(){
     const row=elem('div','',$('rows'));row.className='item'
     const info=elem('div','',row)
     elem('strong',r.contact?.name||r.name||r.title,info)
-    elem('small',[r.published===false?'Скрыто':'',r.contact?.email,roles[r.role],r.day,r.start,r.region,r.season,r.category].filter(Boolean).join(' · '),info)
+    elem('small',[r.published===false?'Скрыто':'',r.contact?.email,roles[r.role],r.day,r.start,r.plannedYear&&('В планах · '+r.plannedYear),r.region,r.season,r.category].filter(Boolean).join(' · '),info)
     elem('button',key==='drafts'?'Открыть':'Изменить',row).onclick=()=>edit(i)
     elem('button','Удалить',row).onclick=()=>{if(confirm('Удалить эту запись?'))return save(rows.filter((_,n)=>i!==n))}
   }
@@ -98,6 +99,7 @@ function edit(i) {
     }else{
       if(['day','date'].includes(k)||['start','end'].includes(k)&&key==='cities')input.type='date'
       if(['start','end'].includes(k)&&key==='schedule')input.type='time'
+      if(k==='plannedYear'){input.inputMode='numeric';input.maxLength=4;input.pattern='20[0-9]{2}'}
       input.required=req
       input.value=record[k]??choices?.[0]??(k==='citySlug'?'moscow':'')
     }

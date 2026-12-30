@@ -227,26 +227,38 @@ export const speakers = `<section id="speakers" class="section festival-speakers
 // Separate participation metadata from the map projection. WGS84 coordinates in [longitude, latitude].
 export const cityRecords = readRecords('cities',[
   {slug:'moscow', name:'Москва', region:'Москва', type:'Фестиваль', start:'2027-08-13', end:'2027-08-15',
-    venue:'ВДНХ, павильон № 55', coords:[37.63,55.83], label:[190,145],
+    venue:'ВДНХ, павильон № 55 «Электрификация»', coords:[37.63,55.83], label:[408,166],
     theme:'park', title:'Фестиваль на ВДНХ',
-    body:'Три дня об активном долголетии на ВДНХ. В программе — открытые тренировки, лекторий, экомаркет и конкурс оздоровительных проектов.',
+    body:'Фестиваль планируется в павильоне № 55 «Электрификация» и на площади Промышленности рядом с ракетой «Восток». В проекте программы — открытые тренировки, лекторий, экомаркет и конкурс оздоровительных проектов.',
     registration:true},
   {slug:'nalchik', name:'Нальчик', region:'Кабардино-Балкария', type:'Выездная сессия', start:'2026-10-27', end:'2026-10-28',
-    venue:'«Синдика Отель»', coords:[43.61,43.48], label:[99,462],
+    venue:'«Синдика Отель»', coords:[43.61,43.48], label:[-69,440],
     theme:'mountains', title:'Кабардино-Балкария',
     body:'Нальчик в предгорьях Кавказа — один из городов регионального тура фестиваля. Площадка выездной сессии в Кабардино-Балкарии — «Синдика Отель».'},
   {slug:'makhachkala', name:'Махачкала', region:'Дагестан', type:'Выездная сессия', start:'2026-10-30', end:'2026-10-31',
-    venue:'«Точка кипения» ДГУ', coords:[47.50,42.98], label:[340,505],
+    venue:'«Точка кипения» ДГУ', coords:[47.50,42.98], label:[356,554],
     theme:'sea', title:'Республика Дагестан',
     body:'Каспийское побережье на карте фестиваля представляет Махачкала. Региональная площадка — «Точка кипения» Дагестанского государственного университета.'},
   {slug:'ekaterinburg', name:'Екатеринбург', region:'Свердловская область', type:'Выездная сессия', start:'2026-11-20', end:'2026-11-21',
-    venue:'Ельцин Центр', coords:[60.60,56.83], label:[453,269],
+    venue:'Ельцин Центр', coords:[60.60,56.83], label:[344,391],
     theme:'forest', title:'Свердловская область',
     body:'Уральский этап тура объединяет участников фестиваля в Екатеринбурге. Площадка выездной сессии в Свердловской области — Ельцин Центр.'},
   {slug:'pyatigorsk', name:'Пятигорск', region:'Ставропольский край', type:'Выездная сессия', start:'2026-12-11', end:'2026-12-12',
-    venue:'Санаторий им. Лермонтова', coords:[43.07,44.05], label:[97,284],
+    venue:'Санаторий им. Лермонтова', coords:[43.07,44.05], label:[-69,306],
     theme:'peaks', title:'Ставропольский край',
-    body:'Пятигорск представляет на карте фестиваля Кавказские Минеральные Воды. Площадка декабрьской встречи — санаторий имени Лермонтова.'}
+    body:'Пятигорск представляет на карте фестиваля Кавказские Минеральные Воды. Площадка декабрьской встречи — санаторий имени Лермонтова.'},
+  ...[
+    ['kazan','Казань','Республика Татарстан','park',[49.12,55.79],[511,284]],
+    ['saint-petersburg','Санкт-Петербург','Санкт-Петербург','sea',[30.31,59.94],[231,38]],
+    ['pskov','Псков','Псковская область','forest',[28.33,57.82],[-69,38]],
+    ['krasnoyarsk','Красноярск','Красноярский край','mountains',[92.87,56.01],[847,486]],
+    ['krasnodar','Краснодар','Краснодарский край','park',[38.97,45.04],[-69,172]],
+    ['grozny','Грозный','Чеченская Республика','peaks',[45.69,43.32],[76,554]]
+  ].map(([slug,name,region,theme,coords,label])=>({
+    slug,name,region,theme,coords,label,type:'Выездная сессия',plannedYear:'2027',
+    title:region===name?'Региональный тур фестиваля':region,venue:'Площадка уточняется',
+    body:name+' входит в проект регионального тура «Здорово на все 100!». Дата встречи и место проведения пока не утверждены. Регистрация на этот этап ещё не открыта.'
+  }))
 ]);
 const usedLabels = cityRecords.filter(c=>pair(c.label)).map(c=>c.label);
 const usedSlugs = new Set();
@@ -269,15 +281,22 @@ function placeLabel(coords) {
 const cities=cityRecords.map(c=>{
   validated(typeof c.slug==='string' && /^[a-z0-9_-]{1,96}$/.test(c.slug) && !usedSlugs.has(c.slug),'slug',c.name);
   usedSlugs.add(c.slug);
-  validated(validDate(c.start) && validDate(c.end) && c.end>=c.start,'start, end',c.name);
+  const planned=!c.start && !c.end && /^20\d{2}$/.test(c.plannedYear);
+  const dated=validDate(c.start) && validDate(c.end) && c.end>=c.start && !c.plannedYear;
+  validated(planned || dated,'plannedYear или start, end',c.name);
   validated(pair(c.coords) && Math.abs(c.coords[0])<=180 && Math.abs(c.coords[1])<=90,'coords',c.name);
   const theme=['park','mountains','peaks','forest','sea'].includes(c.theme)?c.theme:'forest';
   const label=pair(c.label)?c.label:placeLabel(c.coords);
+  if(planned) return {...c,label,theme,registration:false,program:''};
   const schedule=timetable(c);
   return {...c,label,theme,program:schedule.events.length||schedule.documentUrl?renderProgram(schedule):''};
 });
 export const program = cities.find(c=>c.slug==='moscow')?.program || renderProgram({title:'Программа фестиваля',events:[]});
+function season(c) {
+  return c.plannedYear ? String(c.plannedYear) : c.start.slice(0,4);
+}
 function dates(c,year=true) {
+  if(c.plannedYear) return (year?season(c)+' · ':'')+'Дата уточняется';
   const dt = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'});
   const first=dt.format(new Date(c.start)),last=dt.format(new Date(c.end));
   if (c.start===c.end) return first+(year?' '+c.start.slice(0,4):'');
@@ -285,20 +304,23 @@ function dates(c,year=true) {
   return range+(year?' '+c.end.slice(0,4):'');
 }
 const current = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date());
-const statuses=['Предстоящие','Текущие','Завершённые'];
-const statusFor = c => current < c.start ? 0 : current <= c.end ? 1 : 2;
+const statuses=['Предстоящие','Текущие','Завершённые','В планах'];
+const statusFor = c => c.plannedYear ? 3 : current < c.start ? 0 : current <= c.end ? 1 : 2;
 function attrs(c) {
-  return `data-slug="${c.slug}" data-start="${c.start}" data-end="${c.end}" data-status="${statusFor(c)}"`;
+  const dates=c.plannedYear?'':` data-start="${c.start}" data-end="${c.end}"`;
+  return `data-slug="${c.slug}" data-year="${season(c)}"${dates} data-status="${statusFor(c)}"`;
 }
-const statusLabel = c => `<span class="geo-status">${['Предстоит','Идёт сейчас','Завершено'][statusFor(c)]}</span>`;
+const statusLabel = c => `<span class="geo-status">${['Предстоит','Идёт сейчас','Завершено','В планах'][statusFor(c)]}</span>`;
 function project([lon,lat]){
   const theta = Math.PI/180 * ((lon<0?lon+360:lon)-100) * Math.sin(Math.PI/3);
   const rho = 180/Math.PI/Math.tan(Math.PI/3)+60-lat;
   return [568+12.6*rho*Math.sin(theta),12.6*rho*Math.cos(theta)-53].map(n=>Number(n.toFixed(2)));
 }
+// Margins leave room for callouts around the densely grouped cities of the Caucasus.
+const mapBox={left:-210,top:-34,width:1240,height:658};
 function mapIllustration(){
   return `<div class="geo-map">
-    <svg viewBox="0 0 1040 580" width="1040" height="580" fill="none" class="geo-graphic" aria-hidden="true">
+    <svg viewBox="${mapBox.left} ${mapBox.top} ${mapBox.width} ${mapBox.height}" width="${mapBox.width}" height="${mapBox.height}" fill="none" class="geo-graphic" aria-hidden="true">
       <defs>
         <linearGradient id="geo-layer" x1="0" x2=".66" y1="0" y2="1">
           <stop stop-color="#d1f28c"/><stop offset=".32" stop-color="#90db8d"/>
@@ -333,17 +355,19 @@ function mapIllustration(){
         </g>`;
       }).join('')}
     </svg>
-    ${cities.map(c=>`<a href="/cities/${c.slug}/" class="geo-pin" ${attrs(c)} aria-label="${esc(c.name)} · ${dates(c)}"
-      style="left:${(c.label[0]/10.4).toFixed(3)}%;top:${(c.label[1]/5.8).toFixed(3)}%"><i></i><span>${esc(c.name)}</span></a>`).join('')}
+    ${cities.map((c,i)=>`<a href="/cities/${c.slug}/" class="geo-pin" ${attrs(c)} aria-label="${esc(c.name)} · ${dates(c)}"
+      style="left:${((c.label[0]-mapBox.left)*100/mapBox.width).toFixed(3)}%;top:${((c.label[1]-mapBox.top)*100/mapBox.height).toFixed(3)}%"><i></i><b aria-hidden="true">${i+1}</b><span>${esc(c.name)}</span></a>`).join('')}
   </div>`;
 }
-const years = unique(cities.map(c=>c.start.slice(0,4))).sort().reverse();
+const years = unique(cities.map(season)).sort().reverse();
+const datedCities=cities.filter(c=>!c.plannedYear);
 export const geography = `<section id="geography" class="section festival-geo">
   <div class="wrap">
     <div class="prg-title">
       <div>
         <div class="eyebrow">Москва и региональный тур</div>
         <h2>География фестиваля</h2>
+        <p class="prg-sub">Выберите город на карте или в списке, чтобы узнать о встрече.</p>
       </div>
       <div class="prg-selects">
         ${select('year','Все годы',years)}
@@ -352,11 +376,11 @@ export const geography = `<section id="geography" class="section festival-geo">
     </div>
     <div class="geo-layout">
       ${mapIllustration()}
-      <div class="geo-list">
-        ${cities.map(c=>`<a href="/cities/${c.slug}/" class="geo-city" ${attrs(c)}>
-          <span class="geo-city-main"><strong>${esc(c.name)}</strong>${statusLabel(c)}</span>
+      <div class="geo-list" role="region" aria-label="Города фестиваля">
+        ${cities.map((c,i)=>`<a href="/cities/${c.slug}/" class="geo-city" ${attrs(c)}>
+          <span class="geo-city-main"><strong><b aria-hidden="true">${i+1}</b>${esc(c.name)}</strong>${statusLabel(c)}</span>
           <span class="geo-date">${dates(c)}</span>
-          <span class="geo-venue">${pin} ${esc(c.venue)}</span>
+          ${c.plannedYear?'':`<span class="geo-venue">${pin} ${esc(c.venue)}</span>`}
         </a>`).join('')}
         <div class="prg-empty" hidden><p>Для выбранного периода событий нет.</p>
           <button type="button" class="btn btn-light" data-clear>Показать все города</button>
@@ -413,12 +437,12 @@ export const archive = `<section id="archive" class="section festival-archive">
         <h2>Архив мероприятий</h2>
       </div>
       <div class="prg-selects">
-        ${select('year','Все годы',years.filter(year=>cities.some(c=>year===c.start.slice(0,4)&&statusFor(c)===2)))}
-        ${select('city','Все города',unique(cities.filter(c=>statusFor(c)===2).map(c=>c.name)))}
+        ${select('year','Все годы',years.filter(year=>datedCities.some(c=>year===season(c)&&statusFor(c)===2)))}
+        ${select('city','Все города',unique(datedCities.filter(c=>statusFor(c)===2).map(c=>c.name)))}
       </div>
     </div>
     <div class="geo-archive-items">
-      ${cities.toSorted((a,b)=>b.start.localeCompare(a.start)).map(c=>`<a class="geo-archive-item" ${attrs(c)} data-city="${esc(c.name)}" href="/cities/${c.slug}/"${statusFor(c)!==2?' hidden':''}>
+      ${datedCities.toSorted((a,b)=>b.start.localeCompare(a.start)).map(c=>`<a class="geo-archive-item" ${attrs(c)} data-city="${esc(c.name)}" href="/cities/${c.slug}/"${statusFor(c)!==2?' hidden':''}>
         ${landscape(c.theme,true)}
         <span><strong>${esc(c.name)}</strong>${esc(c.region)}</span>
         <span>${calendar} ${dates(c)}</span>
@@ -445,7 +469,7 @@ function renderRegion(c) {
       <nav aria-label="Навигация" class="geo-breadcrumbs"><a href="/">Главная</a><span> / </span><a href="/#geography">География фестиваля</a><span> / </span>${esc(c.name)}</nav>
       <div class="geo-page-head">
         <div class="geo-page-copy">
-          <div class="eyebrow">${esc(c.type)} · ${c.start.slice(0,4)}</div>
+          <div class="eyebrow">${esc(c.type)} · ${season(c)}</div>
           <h1>${esc(c.name)}</h1>
           <p>${esc(c.title)}</p>
         </div>
@@ -456,13 +480,14 @@ function renderRegion(c) {
           ${statusLabel(c)}
           <h2>О мероприятии</h2>
           <p class="lead">${esc(c.body)}</p>
-          ${!c.program?`<p class="prg-sub" data-after${done?'':' hidden'}>Подробной программы этого этапа в архиве пока нет.</p>`:''}
+          ${!c.program&&!c.plannedYear?`<p class="prg-sub" data-after${done?'':' hidden'}>Подробной программы этого этапа в архиве пока нет.</p>`:''}
         </div>
         <aside class="panel geo-facts">
           <p>${calendar}<strong>${dates(c)}</strong></p>
           <p>${pin}<span>${esc(c.venue)}</span></p>
+          ${c.plannedYear?'<a class="btn btn-dark" href="/#geography">Все города тура</a>':`
           <a class="geo-directions" href="https://yandex.ru/maps/?text=${encodeURIComponent(c.name+', '+c.venue)}" target="_blank" rel="noopener noreferrer">Открыть площадку на карте</a>
-          <a class="btn btn-dark" href="/#archive" data-after${done?'':' hidden'}>В архив мероприятий</a>
+          <a class="btn btn-dark" href="/#archive" data-after${done?'':' hidden'}>В архив мероприятий</a>`}
           ${c.registration?`<button type="button" class="btn btn-dark" data-before data-register="visitor"${done?' hidden':''}>Посетить фестиваль</button>`:''}
         </aside>
       </div>
@@ -483,7 +508,7 @@ function renderRegion(c) {
 }
 
 export const regionalPages = cities.map(c=>({
-  slug:c.slug, title:`${c.name} · ${c.type} ${c.start.slice(0,4)}`, description:`${dates(c)}, ${c.name}, ${c.venue}. ${c.body}`,
+  slug:c.slug, title:`${c.name} · ${c.type} ${season(c)}`, description:`${dates(c)}, ${c.name}, ${c.venue}. ${c.body}`,
   html:renderRegion(c),
   start:c.start, end:c.end, city:c.name, venue:c.venue,
   latitude:c.coords[1], longitude:c.coords[0]

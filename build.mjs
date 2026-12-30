@@ -1,3 +1,5 @@
+import {guide} from './guide.mjs';
+import {travel} from './travel.mjs';
 import fs from 'node:fs';
 import {program, speakers, geography, archive, speakerProfiles, regionalPages, cityRecords} from './program.mjs';
 import {games, news, articles} from './editorial.mjs';
@@ -41,6 +43,7 @@ const pulse=`<svg class="pulse-bg" viewBox="0 0 1600 735" preserveAspectRatio="n
 <g stroke="url(#stroke)"><use href="#ecg" stroke-width="9" filter="url(#blur)"/><use href="#ecg" stroke-width="3"/></g></svg>`;
 const decor=`<div class="decor" aria-hidden="true">${pulse}<div class="mist"></div><i class="wave"></i><i class="wave w2"></i>${[0,1,2].map((i)=>`<i class="leaf l${i}"></i>`).join('')}${[0,1,2,3,4].map(i=>`<i class="bubble b${i}"></i>`).join('')}<div class="fireflies"></div></div>`;
 const island=`<div id="island" class="island">
+<button class="focus-island" aria-label="Приблизить остров" aria-pressed="false">${svg('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="magnify" d="M10 7v6"/>')}</button>
 <div class="model" role="group" aria-label="Интерактивный остров фестиваля" tabindex="0" aria-description="Крутите остров мышью, пальцем или стрелками клавиатуры. Нажмите на метку, чтобы узнать о площадке.">
 <img class="poster" src="/assets/hero.webp" fetchpriority="high" draggable="false" alt="3D-макет ВДНХ с павильоном, парком, стеклянными куполами и сценами фестиваля" width="640" height="480"><video class="island-film" playsinline muted preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
 <svg aria-hidden="true" viewBox="0 0 408 62" class="island-badge" fill="none" stroke="#dcffac" stroke-linejoin="round" stroke-linecap="round">
@@ -63,24 +66,26 @@ const island=`<div id="island" class="island">
 ${zones.map((z,i)=>`<button class="marker" data-zone="${i}" aria-label="${z}" title="${z}">${icons.plus}</button>`).join('')}
 </div>
 <div class="island-ui"><button disabled id="motion" aria-label="Приостановить вращение"><span class="pause">${icons.pause}</span><span class="play">${icons.play}</span><span class="touch-icon">${icons.rotate}</span>360°</button>
-<button disabled class="tour" data-tour><span class="tour-visual"><b>${icons.play}</b></span><span>Смотреть тур <i>· 1:36</i></span></button></div>
+<div data-light-picker></div><button disabled class="tour" data-tour><span class="tour-visual"><b>${icons.play}</b></span><span>Смотреть тур <i>· 1:36</i></span></button></div>
 </div>`;
-const cityCount=new Set(cityRecords.map(i=>i.name)).size
+const cityCount=new Set(cityRecords.filter(c=>c.slug!=="moscow").map(i=>i.name)).size
 const cityForm=cityCount%100>=11&&cityCount%100<=14?'городов':cityCount%10===1?'город':cityCount%10>=2&&cityCount%10<=4?'города':'городов'
 const stats=[
- [String(cityCount),cityForm,'Фестиваль и выездные сессии','href="#geography"'],
+ [String(cityCount),cityForm,'Проект регионального тура','href="#geography"'],
  ['','Бесплатная<br>диагностика','Чекапы и консультации специалистов','data-area="0"'],
  ['3','дня','13–15 августа на ВДНХ в Москве','href="#program"'],
  ['0 ₽','свободный вход','По предварительной регистрации','data-register="visitor"']
 ].map(([number,txt,sub,act],i)=>{const tag=act.startsWith('href')?'a':'button';return `<${tag} class="stat st${i}" ${act}><strong>${number?`<b>${number}</b>`:''}${txt}</strong><span>${sub}</span><i></i></${tag}>`}).join('');
-const hero=`<div class="masthead">${decor}${header}<div class="wrap front">
+const hero=`<div class="masthead"><eclipse-sky aria-hidden="true"></eclipse-sky>${decor}${header}<div class="wrap front">
 <div class="intro">
-<div class="date-line">${icons.bolt}<span>13–15 августа 2027</span><i></i><span>ВДНХ · Павильон № 55</span><i></i><span>Вход свободный</span></div>
+<div class="date-line">${icons.bolt}<span>13–15 августа 2027</span><i></i><span>Москва · ВДНХ · № 55</span><i></i><span>Вход свободный</span></div>
 <h1>Здорово<br><em>на все сто!</em></h1>
 <p class="subhead">II Всероссийский оздоровительный фестиваль</p>
-<p class="pitch">Как оставаться здоровым и энергичным до 100 лет? <br>Бесплатные чекапы, лекции и тренировки на ВДНХ.</p>
+<p class="pitch">Как оставаться здоровым и энергичным до 100 лет? <br>Чекапы, лекции и тренировки в павильоне № 55.</p>
 <div class="actions">${visitor}<button class="btn outline" data-register="partner">Стать партнёром</button><button class="btn simple" data-register="contestant">Подать проект</button></div>
-<div class="clock">${icons.time}<span>До фестиваля</span><time id="clock" datetime="2027-08-13T00:00:00+03:00">13 августа 2027</time></div>
+<div class="clock">${icons.time}<span>До фестиваля</span><time id="clock" datetime="2027-08-13T09:00:00+03:00">13 августа 2027</time></div>
+<div class="trip-tools"><button data-route>${icons.pin} Как добраться</button>
+<button data-copy-promo title="Скопировать промокод ZDOROVO20. Скидка на проживание пока не подтверждена">Отели <b>−20%</b> <span>ZDOROVO20</span> ${svg('<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/>')}</button></div>
 </div>${island}</div></div><div class="stats wrap">${stats}</div>`;
 const about=`<section class="section about" id="about"><div class="wrap">
 <div class="about-title"><h2>О фестивале</h2><button class="btn btn-dark" data-energy>Составить свой маршрут ${icons.rotate}</button></div>
@@ -89,11 +94,11 @@ const about=`<section class="section about" id="about"><div class="wrap">
 <div class="about-img"><img src="/assets/pulse-move.webp" loading="lazy" alt="Открытая групповая тренировка"><button data-tour class="film">${icons.play} Тур по площадкам</button></div></div>
 </div></section>`;
 const qa=[
- ['Когда и где пройдёт фестиваль?','Фестиваль запланирован на 13–15 августа 2027 года в Москве. Ориентир на ВДНХ — павильон № 55. Перед поездкой проверьте итоговую программу.'],
+ ['Когда и где пройдёт фестиваль?','Фестиваль запланирован на 13–15 августа 2027 года в Москве. Место проведения — павильон № 55 «Электрификация» и площадь Промышленности на ВДНХ. Перед поездкой проверьте итоговую программу.'],
  ['Сколько стоит вход?','Вход бесплатный по предварительной регистрации. В демонстрационной версии можно подготовить черновик. Он не служит входным билетом.'],
  ['Как добраться до павильона?','От станции метро «ВДНХ» пройдите к главному входу на выставку. На территории ориентируйтесь по указателям к павильону № 55 и площади Промышленности.'],
  ['Как подобрать маршрут по площадкам?','Пройдите короткий опрос в разделе «Интерактивы». Вы получите маршрут с учётом ваших интересов. Результат не является медицинской рекомендацией.'],
- ['Можно ли представить свой проект?','Да. В разделе конкурса можно подготовить описание проекта и результаты работы. Сроки подачи и условия отбора появятся после публикации положения на 2027 год.'],
+ ['Можно ли представить свой проект?','Да. В разделе конкурса можно подготовить описание проекта и результаты работы. Предварительный срок подачи — 15 июля 2027 года. Условия уточняются.'],
  ['Что взять с собой на тренировку?','Подойдут удобная одежда и обувь для занятий на улице. Возьмите питьевую воду и головной убор. Дополнительный инвентарь зависит от программы занятия.']
 ];
 const visitors=`<section class="section visitors" id="visitors"><div class="wrap">
@@ -101,9 +106,11 @@ const visitors=`<section class="section visitors" id="visitors"><div class="wrap
 <div class="questions">${qa.map(([q,a])=>`<details><summary>${q}${icons.plus}</summary><p>${a}</p></details>`).join('')}</div></div></section>`;
 const media=`<section class="section med" id="media"><div class="wrap"><div class="eyebrow">Медиатека</div><h2>ВДНХ в трёх измерениях</h2><p class="lead">Виртуальный тур и виды концептуального макета фестиваля 2027 года.</p><div class="media-grid">
 ${['Тур по острову · 1:36','Парк и экомаркет','Площадь у павильона'].map((name,i)=>`<button ${i?'data-scene="'+i+'"':'data-tour'}><img alt="" loading="lazy" src="/assets/${['hero','park','square'][i]}.webp"><span>${i?'':icons.play}${name}</span></button>`).join('')}</div></div></section>`;
-const home=[hero,about,program,speakers,games,partners,exhibitors,competition,winners,geography,news,media,archive,documents,visitors].join('\n');
+const home=[hero,about,program,speakers,games,partners,exhibitors,competition,winners,geography,news,media,archive,travel,documents,visitors].join('\n');
 const org={'@type':'Organization',name:'Всероссийский оздоровительный фестиваль «Здорово на все 100!»',url:origin+'/',logo:origin+'/icon.svg'};
-const event={'@type':'Event',name:org.name,startDate:'2027-08-13',endDate:'2027-08-15',description:desc,image:origin+'/assets/hero.webp',location:{'@type':'Place',name:'ВДНХ, павильон № 55',address:{'@type':'PostalAddress',addressLocality:'Москва',streetAddress:'Проспект Мира, 119, павильон № 55',addressCountry:'RU'}},isAccessibleForFree:true,eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode'};
+const event={'@type':'Event',name:org.name,startDate:'2027-08-13',endDate:'2027-08-15',description:desc,image:origin+'/assets/hero.webp',location:{'@type':'Place',name:'ВДНХ, павильон № 55 «Электрификация» и площадь Промышленности',address:{'@type':'PostalAddress',addressLocality:'Москва',streetAddress:'Проспект Мира, 119, павильон № 55',addressCountry:'RU'}},isAccessibleForFree:true,eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode'};
+const facts = {title, dates:[event.startDate,event.endDate],city:'Москва',venue:event.location.name,address:event.location.address.streetAddress,entry:'Бесплатно по регистрации',status:'Предварительные данные. Состав организаторов уточняется.',source:origin+'/'};
+fs.writeFileSync('dist/festival.json',JSON.stringify(facts,null,2)+'\n');
 const paths=[];
 function page(path,name,description,html,ld=[],img='/assets/hero.webp'){
  const url=origin+path, main=path==='/';
@@ -114,13 +121,13 @@ function page(path,name,description,html,ld=[],img='/assets/hero.webp'){
 <link rel="canonical" href="${url}"><link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta property="og:title" content="${esc(name)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${new URL(img,origin).href}"><meta property="og:url" content="${url}"><meta property="og:locale" content="ru_RU">
 ${main?'<link rel="preload" as="font" type="font/woff" crossorigin href="/assets/display.woff"><link rel="preload" as="image" href="/assets/hero.webp"><link rel="modulepreload" href="/atmosphere.js">':''}
-${['base','program','business','editorial',...(main?['atmosphere']:[])].map(css=>'<link rel="stylesheet" href="/'+css+'.css">').join('')}
+${['base','program','business','editorial',...(main?['atmosphere','lighting','travel','guide']:[])].map(css=>'<link rel="stylesheet" href="/'+css+'.css">').join('')}
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@graph':[org,crumbs,...ld]}).replaceAll('<','\\u003c')}</script></head>
-<body id="top">${main?'':'<div class="inner-header">'+header+'</div>'}<main>${html}</main>${footer}
-${['site','program','business',...(main?['editorial']:[])].map(script=>'<script type="module" src="/'+script+'.js"></script>').join('')}</body></html>`;
- fs.mkdirSync('dist'+path,{recursive:true});fs.writeFileSync('dist'+path+'index.html',code);paths.push(url);
+<body id="top">${main?'':'<div class="inner-header">'+header+'</div>'}<main>${html}</main>${footer}${main?guide+'<script src="/eclipse-sky.js"></script>':''}
+${['site','program','business',...(main?['editorial','travel','guide']:[])].map(script=>'<script type="module" src="/'+script+'.js"></script>').join('')}</body></html>`;
+ fs.mkdirSync('dist'+path,{recursive:true});fs.writeFileSync('dist'+path+'index.html',code.replace(/[ \t]+$/gm,'')+'\n');paths.push(url);
 }
-page('/',title,desc,home,[event,{'@type':'FAQPage',mainEntity:qa.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))},...speakerProfiles.map(p=>({'@type':'Person',name:p.name,jobTitle:p.position,image:p.photo,url:p.url}))]);
+page('/',title,desc,home,[event,{'@type':'ItemList',name:'Площадки фестиваля',itemListElement:zones.map((name,i)=>({'@type':'ListItem',position:i+1,name,url:origin+'/#about'}))},{'@type':'FAQPage',mainEntity:qa.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))},...speakerProfiles.map(p=>({'@type':'Person',name:p.name,jobTitle:p.position,image:p.photo,url:p.url}))]);
 for(const p of regionalPages)page('/cities/'+p.slug+'/',p.title,p.description,p.html);
 for(const a of articles){
  const path='/news/'+a.slug+'/';

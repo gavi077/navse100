@@ -1,0 +1,170 @@
+/* Keep the text side dark in every mode. The emitter follows the island on
+   both sides of the stacked-layout breakpoint, independently of its tilt. */
+.masthead[data-light] {
+  --sky-x:74%;
+  --sky-y:43%;
+  --light-pill:#d1ff85;
+  --light-ink:#183324;
+}
+.masthead[data-light="sunset"] {
+  --light-pill:#ffd797;
+  --light-ink:#4a2413;
+  background:
+    radial-gradient(ellipse 37% 61% at var(--sky-x) var(--sky-y),#e5804e 0%,#914645 48%,#602f4226 84%,transparent),
+    radial-gradient(ellipse at 0 0,#25523d,transparent 58%),
+    linear-gradient(118deg,#102e23,#10251f 40%,#382439 73%,#612b3b);
+}
+.masthead[data-light="evening"] {
+  --light-pill:#c0edff;
+  --light-ink:#153344;
+  background:
+    radial-gradient(ellipse 44% 72% at var(--sky-x) var(--sky-y),#236679 1%,#103755 42%,transparent 79%),
+    radial-gradient(ellipse at 0 0,#104037 0%,transparent 52%),
+    linear-gradient(118deg,#09251e,#061c24 44%,#090d2a);
+}
+.masthead eclipse-sky {
+  display:block;position:absolute;z-index:1;pointer-events:none;
+}
+eclipse-sky canvas {
+  display:block;width:100%;height:100%;
+  animation:vd-sky-drift 18s ease-in-out alternate infinite;
+}
+@keyframes vd-sky-drift {
+  from{transform:translate(-.5%,.4%);opacity:.82}
+  to{transform:translate(.6%,-1.8%);opacity:1}
+}
+[data-light="evening"] eclipse-sky::after {
+  content:'';position:absolute;left:43%;top:31%;width:14%;height:1px;
+  background:linear-gradient(to right,#fff,#b5f7ff75 24%,transparent);
+  animation:vd-meteor 23s linear infinite;opacity:0;
+}
+@keyframes vd-meteor {
+  0%,62%,72%,100%{opacity:0}
+  62%{transform:rotate(-26deg) translateX(65%) scaleX(.17)}
+  67%{opacity:.96;transform:rotate(-26deg) translateX(-27%) scaleX(1)}
+  72%{transform:rotate(-26deg) translateX(-115%) scaleX(.18)}
+}
+.masthead.vd-rest eclipse-sky canvas,.masthead.vd-rest eclipse-sky::after {
+  animation-play-state:paused;
+}
+[data-light="sunset"] .island::before {
+  background:radial-gradient(ellipse,#ffb66397 5%,#ffab5461 37%,transparent 70%);
+}
+[data-light="evening"] .island::before {
+  background:radial-gradient(ellipse,#54fcdf89 5%,#70eeff42 37%,transparent 70%);
+}
+[data-light="sunset"] .vd-orbit {opacity:.76}
+[data-light="evening"] .vd-orbit {opacity:.9}
+[data-light="sunset"] .decor .mist,[data-light="evening"] .decor .mist{opacity:.24}
+
+/* Apply the new ambient colour and a small set of projected light sources
+   to the original footage. Keep the UI, badge and pulse above this layer. */
+/* Extend the baked sky from art/film.mjs into a soft vignette. The movie's
+   static silhouette includes every rotated spire position. Applying colour
+   to just that silhouette would make its edge visible against the sunset. */
+.masthead:is([data-light="sunset"],[data-light="evening"]) .model::after {
+  content:"";position:absolute;z-index:-1;pointer-events:none;inset:-20% -15%;
+  background:
+    radial-gradient(ellipse 32% 11% at 50% 43.5%,#90a80e32,transparent),
+    radial-gradient(ellipse 42% 36% at 50% 52%,#305f30 0%,#214e29 45%,#102f21 71%,#09241c 97%);
+  -webkit-mask-image:radial-gradient(ellipse 50% 50%,#000 64%,transparent 94%);
+  mask-image:radial-gradient(ellipse 50% 50%,#000 64%,transparent 94%);
+}
+.vd-illumination {
+  position:absolute;inset:0;pointer-events:none;
+}
+[data-light="day"] .vd-illumination{display:none}
+.vd-illumination::before {
+  content:"";position:absolute;inset:-20% -15%;
+  -webkit-mask-image:radial-gradient(ellipse 50% 50%,#000 64%,transparent 94%);
+  mask-image:radial-gradient(ellipse 50% 50%,#000 64%,transparent 94%);
+  background:linear-gradient(180deg,#733747bc 12%,#fa8142a3 28%,#e4653548 40%,#eb6d2a17 57%,#71172752);
+}
+[data-light="evening"] .vd-illumination::before {
+  background:linear-gradient(178deg,#11254fb0 12%,#061e428e 45%,#00153b87 65%,#12113d47);
+}
+.vd-illumination i{
+  display:block;position:absolute;left:0;top:0;aspect-ratio:1;
+}
+.model.cruising .vd-illumination i{transition:transform .23s linear,opacity .23s linear}
+.vd-spire {
+  background:radial-gradient(circle,#fffed2 2%,#ffeb81c9 7%,#ffc84969 22%,transparent 65%);
+}
+.vd-tower {
+  background:radial-gradient(ellipse 47% 49%,#ffdb8770,#ffcd7e54 41%,#ffca5e17 82%,transparent);
+}
+.vd-vostok {
+  background:radial-gradient(ellipse 24% 60%,#def9ff66 1%,#b1faff46 58%,transparent 97%);
+}
+.vd-glass { background:radial-gradient(ellipse 45% 40%,#a4ffca6e,#6af6d34a 47%,transparent); }
+.vd-water {
+  background:radial-gradient(ellipse 50% 31%,#f0fffb75 1%,#66feff68 29%,#47d4ec58 62%,transparent 100%);
+}
+.vd-lamp {
+  background:radial-gradient(circle,#fff 2%,#fff5b1 5%,#ffd671b8 12%,#ffa73b59 28%,transparent 67%);
+}
+[data-light="sunset"] .vd-illumination i:not(.vd-spire) {opacity:.36}
+[data-light="sunset"] .vd-illumination .vd-lamp {display:none}
+
+/* Native radios keep arrow navigation, touch targets and screen reader
+   feedback. Reserve room for every active caption to keep the group stable. */
+.island .island-ui {
+  bottom:min(-1%,calc(7% - 46px));align-items:flex-end;
+}
+[data-light-picker] {
+  display:flex;align-items:center;flex:none;border-radius:99px;padding:3px;gap:1px;
+  background:linear-gradient(120deg,#ffffff0d,#e7fffc19),#0c2a24aa;
+  border:1px solid #e4ffe550;box-shadow:0 4px 15px #031c172b,inset 0 1px #ffffff18;
+  pointer-events:auto;
+}
+[data-light-picker]:empty{display:none}
+[data-light-picker] label {
+  display:flex;position:relative;align-items:center;cursor:pointer;line-height:1;
+}
+[data-light-picker] input {
+  position:absolute;inset:-3px 0;width:100%;height:calc(100% + 6px);
+  cursor:pointer;margin:0;opacity:0;touch-action:manipulation;
+}
+[data-light-picker] span {
+  display:flex;align-items:center;justify-content:center;gap:6px;height:34px;width:37px;
+  color:#edfff4;border-radius:99px;transition:background-color .2s,color .2s;
+}
+[data-light-picker] svg {width:18px;height:18px;flex:none}
+[data-light-picker] b {font-size:.8125rem;font-weight:800;display:none}
+[data-light-picker] label:hover span {background:#ffffff24}
+[data-light-picker] input:checked + span {
+  width:84px;color:var(--light-ink);background-color:var(--light-pill);
+  box-shadow:inset 0 1px #ffffff8c,0 0 12px #d4ff732b;
+}
+[data-light-picker] input:checked + span b {display:block}
+[data-light-picker] input:focus-visible + span {outline:2px solid white;outline-offset:3px}
+
+@media(min-width:921px) and (max-width:1100px) {
+  .island .island-ui {left:4%;right:4%}
+  #motion .touch-icon {display:none}
+}
+@media(max-width:920px) {
+  .masthead[data-light]{--sky-x:64%;--sky-y:76%}
+  .island .island-ui {left:2%;right:2%;bottom:min(-5%,calc(7% - 47px))}
+}
+@media(max-width:600px) {
+  .island .island-ui {left:3%;right:3%;bottom:min(-8%,calc(7% - 49px))}
+  [data-light-picker] span {width:36px;gap:4px}
+  [data-light-picker] input:checked + span {width:76px}
+  [data-light-picker] b {font-size:.78rem}
+  .island-ui .tour > span:nth-child(2) {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .island-ui .tour {padding:5px;width:42px;height:42px;justify-content:center}
+  .island-ui .tour b {width:30px}
+}
+@media(max-width:375px) {
+  #motion .touch-icon {display:none}
+  #motion {padding-right:10px}
+}
+@media(max-width:330px) {
+  [data-light-picker] span {width:33px}
+  [data-light-picker] input:checked + span {width:70px}
+}
+@media(prefers-reduced-motion: reduce) {
+  .masthead eclipse-sky canvas,.masthead eclipse-sky::after {animation:none}
+  [data-light-picker] span,.model.cruising .vd-illumination i {transition:none}
+}

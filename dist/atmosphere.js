@@ -219,8 +219,7 @@ export function atmosphere(){
     else if(!frame){last=performance.now();frame=requestAnimationFrame(update)}
   }
   document.addEventListener('visibilitychange',refresh)
-  const modal=document.querySelector('dialog')
-  if(modal)new MutationObserver(refresh).observe(modal,{attributes:true,attributeFilter:['open']})
+  for(const modal of document.querySelectorAll('dialog'))new MutationObserver(refresh).observe(modal,{attributes:true,attributeFilter:['open']})
   reduce.addEventListener('change',refresh)
   if('IntersectionObserver' in window){
     new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()}).observe(mast)

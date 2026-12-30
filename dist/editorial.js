@@ -93,11 +93,27 @@ function energy() {
   }
   function finish(){
     const {score,stops}=pointsAndPath(answers)
+    const habits=answers.slice(0,4)
+    const index=habits.indexOf(Math.min(...habits))
+    const note=habits[index]===3?'На этой неделе все четыре привычки были регулярными. Для нового опыта начните с занятия, которое раньше не пробовали.':[
+      'Если в будни мало движения, начните с прогулки между павильонами и короткой разминки с тренером.',
+      'Чтобы добавить разнообразия в меню, выберите на экомаркете один новый сезонный овощ и узнайте, как его готовят.',
+      'Если утром не всегда хватает сил, загляните в лекторий. Подготовьте вопрос о режиме сна и вечерних привычках.',
+      'Вы отметили, что времени с близкими было немного. Предложите им выбрать вместе прогулку или семейную зарядку.'
+    ][index]
+    const interest=['movement','nutrition','sleep','checkups','contest'][answers[4]]
     edit(area, `<div class="pulse-step">Индекс энергии</div>
       <div class="pulse-result"><strong>${score}</strong><span>из 100</span></div>
       <h2 tabindex="-1">Ваш маршрут по ВДНХ</h2>
+      <p class="personal-note">${note}</p>
+      <button class="btn btn-light" data-guide="energy" data-interest="${interest}">Подобрать события с гидом ↗</button>
       <ol class="pulse-route">${stops.map(id=>`<li><b><a href="#program" data-stop="${id}">${paths[id][0]}</a></b>${paths[id][1]}</li>`).join('')}</ol>
       <small>За каждую из четырёх привычек можно получить до 25 баллов. Ваша цель определяет первую остановку. Игровой индекс не оценивает здоровье и не предсказывает продолжительность жизни.</small>
+      <div class="passport"><h3>Паспорт долгожителя ВДНХ</h3>
+        <p>Оставьте поле пустым или придумайте псевдоним. Он появится только на вашей карточке.</p>
+        <label>Псевдоним <input type="text" data-nickname placeholder="Гость фестиваля" maxlength="22" autocomplete="off" spellcheck="false"></label>
+        <button class="btn neon" type="button" data-passport>Скачать паспорт в PNG ↓</button>
+        <p role="status"></p></div>
       <div class="pulse-actions">${btn('Скачать маршрут','data-save')}<a class="btn btn-light" href="#program">К программе</a></div>
       <button class="pulse-reset" type="button">Пройти заново</button>`)
     pick(area,'.pulse-reset').onclick=()=>{ answers.length=0; n=0; render() }
@@ -105,6 +121,22 @@ function energy() {
       window.closeDialog()
       focusSchedule(link.dataset.stop)
     })
+    pick(area,'[data-passport]').onclick=async event=>{
+      const button=event.currentTarget,name=pick(area,'[data-nickname]').value.trim()
+      const feedback=pick(area,'.passport [role=status]')
+      if(name&&!/^[\p{L}][\p{L}-]{0,21}$/u.test(name)){
+        feedback.textContent='Введите одно слово буквами, без пробелов и цифр.'
+        return
+      }
+      button.disabled=true
+      feedback.textContent='Готовим карточку…'
+      try{
+        const {downloadPassport}=await import('./passport.js')
+        await downloadPassport(name,stops.map(i=>paths[i]))
+        feedback.textContent='Паспорт готов. На телефоне проверьте папку загрузок.'
+      }catch{feedback.textContent='Карточку создать не удалось. Можно скачать текстовый маршрут ниже.'}
+      finally{button.disabled=false}
+    }
     pick(area,'[data-save]').onclick=()=>{
       const note = ['Здорово на все 100!', '13–15 августа 2027, Москва, ВДНХ, павильон № 55', '',
         ...stops.map((id,i)=>(i+1)+'. '+paths[id].join('\n')), '', 'Программа фестиваля', location.origin+'/#program'].join('\n\n')
@@ -169,6 +201,7 @@ function quiz(key) {
   function render() {
     const [question,options,correct,explanation]=tasks[n]
     edit(area, `${meter(title,n,tasks.length)}<h2 tabindex="-1">${question}</h2>${answersHTML(options)}<div class="pulse-feedback" aria-live="polite"></div>`)
+    if(key==='eco')area.insertAdjacentHTML('beforeend','<button type="button" data-guide="eco" class="pulse-reset">Разобрать состав с гидом ↗</button>')
     const choices=all(area,'[data-pick]')
     for (const b of choices) b.onclick=()=>{
       const hit=Number(b.dataset.pick)===correct
@@ -191,7 +224,7 @@ function quiz(key) {
     edit(area,`<div class="pulse-step">${title}</div><div class="pulse-result"><strong>${score}</strong><span>из ${tasks.length}</span></div>
       <h2 tabindex="-1">${score===tasks.length?'Все ответы верны!':'Викторина завершена'}</h2>
       <p>${key==='eco'?'На экомаркете попробуйте найти независимую маркировку и проверить, на какой товар выдан сертификат.':'Загляните в лекторий долголетия и спросите, как специалисты оценивают данные о новых методах.'}</p>
-      <p>${reference}</p><div class="pulse-actions">${btn('Пройти ещё раз','data-again')}${btn(key==='eco'?'В эковитрину':'Открыть тарелку','data-follow','light')}</div>`)
+      <p>${reference}</p>${key==='eco'?'<button type="button" data-guide="eco" class="btn btn-dark">Разобрать свой состав с гидом</button>':''}<div class="pulse-actions">${btn('Пройти ещё раз','data-again')}${btn(key==='eco'?'В эковитрину':'Открыть тарелку','data-follow','light')}</div>`)
     pick(area,'[data-again]').onclick=()=>{ n=score=0; render() }
     pick(area,'[data-follow]').onclick=()=>{ if(key==='eco') market(area); else plate(area) }
   }
@@ -349,3 +382,42 @@ function newsFeed(root) {
 }
 const news=pick(document,'#news')
 if(news && pick(news,'.pulse-feed')) newsFeed(news)
+
+// Keep the permanent, indexable link and native "open in new tab". A normal
+// click reads the same article in context without losing the feed filters.
+let reading
+document.addEventListener('click',async event=>{
+  const a=event.target.closest('.pulse-story a,.pulse-toast a')
+  if(!a || event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return
+  const url=new URL(a.href)
+  if(url.origin!==location.origin||!/^\/news\/[a-z0-9_-]+\/$/.test(url.pathname))return
+  event.preventDefault()
+  reading?.abort()
+  const request=new AbortController()
+  reading=request
+  const timer=setTimeout(()=>request.abort(),6000)
+  a.setAttribute('aria-busy','true')
+  try{
+    const response=await fetch(url,{signal:request.signal,redirect:'error',credentials:'omit'})
+    if(!response.ok)throw Error()
+    const doc=new DOMParser().parseFromString(await response.text(),'text/html')
+    const article=doc.querySelector('main article.article')
+    if(!article)throw Error()
+    if(request!==reading||document.querySelector('dialog[open]'))return
+    article.className='article reading-panel'
+    article.querySelector('.back')?.remove()
+    const title=article.querySelector('h1'),heading=document.createElement('h2')
+    heading.textContent=title.textContent
+    title.replaceWith(heading)
+    const share=article.querySelector('[data-share]')
+    if(share)share.dataset.share=url.pathname
+    const permalink=article.querySelector('.article-bottom a')
+    if(permalink){permalink.href=url.href;permalink.textContent='Открыть страницу ↗'}
+    window.showDialog(article.outerHTML)
+  }catch{
+    if(reading===request&&!document.querySelector('dialog[open]'))location.assign(url.href)
+  }finally{
+    clearTimeout(timer);a.removeAttribute('aria-busy')
+    if(reading===request)reading=null
+  }
+})

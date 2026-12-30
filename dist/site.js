@@ -23,12 +23,12 @@ document.addEventListener('click',async e=>{
   if(el.closest('.menu-open'))setMenu(menu.hidden)
   else setMenu(false)
   if(el===modal||el.closest('[data-close]')||el.closest('#dialog-body a[href^="#"]'))modal.close()
-  if(el.closest('[data-privacy]'))window.showDialog('<h2>Персональные данные</h2><p>Формы на демонстрационном сайте готовят черновик на вашем устройстве. Он не передаётся организаторам. Скачанные файлы остаются на устройстве до удаления. Для знакомства с формой можно использовать пример заполнения.</p><br><p>Ответы в викторинах и квесте не передаются на сервер. Браузер запоминает настройку уведомлений редакционного раздела. Отдельные правила обработки данных действуют на внешних сайтах и в сервисе размещения.</p>')
+  if(el.closest('[data-privacy]'))window.showDialog('<h2>Персональные данные</h2><p>Формы на демонстрационном сайте готовят черновик на вашем устройстве. Он не передаётся организаторам. Скачанные файлы остаются на устройстве до удаления. Для знакомства с формой можно использовать пример заполнения.</p><br><p>Ответы в викторинах и квесте не передаются на сервер. Чат работает локально. Если вы включите ИИ, сервер получит только код выбранной темы. Переписка и результаты тестов останутся на устройстве. Браузер запоминает настройку уведомлений редакционного раздела. Отдельные правила обработки данных действуют на внешних сайтах и в сервисе размещения.</p>')
   const share=el.closest('[data-share]')
   if(share){
-    const url=location.origin+location.pathname
+    const url=location.origin+(share.dataset.share||location.pathname)
     try{
-      if(navigator.share){await navigator.share({title:document.title,url});return}
+      if(navigator.share){await navigator.share({title:share.closest('article')?.querySelector('h1,h2')?.textContent||document.title,url});return}
       await navigator.clipboard.writeText(url);share.textContent='Ссылка скопирована'
     }catch(err){
       if(err.name!=='AbortError')window.showDialog('<h2>Ссылка на статью</h2><input style="width:100%" readonly value="'+url+'">')
@@ -37,6 +37,7 @@ document.addEventListener('click',async e=>{
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)})
 const scene=$('#island')
+if(scene&&!customElements.get('eclipse-sky'))import('./eclipse-sky.js')
 if(scene)import('./atmosphere.js').then(({atmosphere})=>start(atmosphere))
 function start(atmosphere){
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -55,7 +56,7 @@ function start(atmosphere){
     mast.style.setProperty('--py',((e.clientY-rect.top)/rect.height-.5)*9+'px')
   })
   function tick(){
-    const now=Date.now(),d=Math.floor((Date.parse('2027-08-13T00:00:00+03:00')-now)/1000)
+    const now=Date.now(),d=Math.floor((Date.parse('2027-08-13T09:00:00+03:00')-now)/1000)
     const t=$('#clock'),pad=n=>String(Math.floor(n)).padStart(2,'0')
     if(d<=0){
       $('.clock span').textContent=''
@@ -86,7 +87,28 @@ function start(atmosphere){
   let pending=null,seeking=null,seekTimer,stillTimer,ignoreClickUntil=0
   film.defaultMuted=film.muted=film.playsInline=film.loop=true
   film.disableRemotePlayback=true
+  const sky=$('eclipse-sky'),zoom=$('.focus-island'),guide=$('#guide')
+  if(!reduce){
+    model.classList.add('arrival')
+    setTimeout(()=>model.classList.remove('arrival'),1600)
+  }
+  function zoomIsland(enlarge){
+    mast.classList.toggle('enlarged',enlarge)
+    zoom.setAttribute('aria-pressed',String(enlarge))
+    zoom.setAttribute('aria-label',enlarge?'Уменьшить остров':'Приблизить остров')
+    for(const el of all('main > :not(.masthead), footer, .guide-fab'))el.inert=enlarge
+    position(lastAngle)
+    zoom.focus({preventScroll:true})
+  }
+  document.addEventListener('click',e=>{
+    if(mast.classList.contains('enlarged')&&e.target.closest('#modal a[href^="#"]'))zoomIsland(false)
+  })
+  zoom.addEventListener('click',()=>zoomIsland(!mast.classList.contains('enlarged')))
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&mast.classList.contains('enlarged')&&!modal.open)zoomIsland(false)
+  })
   function position(deg){
+    sky?.position?.(deg)
     const a=deg*Math.PI/180-.30,c=Math.cos(a),s=Math.sin(a)
     const radius=34/(model.clientWidth||680)
     const placed=[]
@@ -122,7 +144,7 @@ function start(atmosphere){
     display(film.currentTime)
   }
   function shouldPlay(){
-    return !hidden&&!document.hidden&&(tour?!tour.pause:visible&&!manual&&!wait&&!drag&&!hovered&&!modal.open)
+    return !hidden&&!document.hidden&&(tour?!tour.pause:visible&&!manual&&!wait&&!drag&&!hovered&&!modal.open&&!guide?.open)
   }
   function controls(){
     motion.classList.toggle('stopped',manual)
@@ -300,7 +322,7 @@ function start(atmosphere){
   window.addEventListener('resize',()=>position(lastAngle))
   function visibility(){
     if(detail){
-      if(hidden||document.hidden)detail.pause()
+      if(hidden||document.hidden||guide?.open)detail.pause()
       else detail.play().catch(()=>{})
     }
     if(!hidden&&!document.hidden&&seeking!==null&&!film.seeking)seeked()
@@ -312,6 +334,7 @@ function start(atmosphere){
   if('IntersectionObserver' in window){
     new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()}).observe(scene)
   }else{visible=true;schedule()}
+  if(guide)new MutationObserver(visibility).observe(guide,{attributes:true,attributeFilter:['open']})
   new MutationObserver(schedule).observe(modal,{attributes:true,attributeFilter:['open']})
   motion.onclick=()=>{manual=!manual;wait=false;hovered=false;schedule()}
   motion.disabled=false
@@ -358,6 +381,25 @@ function start(atmosphere){
     button.onpointerenter=e=>{if(e.pointerType==='mouse'&&!drag){hovered=true;schedule()}}
     button.onpointerleave=button.onblur=()=>{hovered=false;schedule()}
   }
+  let focusTimer
+  function focusZone(i){
+    const [x,z]=zones[i]
+    const start=lastAngle,end=(.30-Math.atan2(x,z))*180/Math.PI
+    const delta=norm(end-start+180)-180
+    // Coalesce seeks. No animation loop while the video decoder is busy.
+    suspend(780)
+    const t0=performance.now()
+    const frame=()=>{
+      const u=Math.min(1,(performance.now()-t0)/520)
+      if(drag||modal.open||guide?.open||hidden||document.hidden)return
+      if(u===1||seeking===null)rotate(start+delta*u*u*(3-2*u))
+      if(u===1)openArea(i)
+      else focusTimer=setTimeout(frame,75)
+    }
+    clearTimeout(focusTimer)
+    if(reduce||failed||mobile||navigator.connection?.saveData){rotate(end);openArea(i)}
+    else frame()
+  }
   function openArea(i){
     hovered=false
     const title=pins[i].ariaLabel
@@ -365,6 +407,7 @@ function start(atmosphere){
     animateDetail(i)
   }
   function filterProgram(i){
+    if(mast.classList.contains('enlarged'))zoomIsland(false)
     const select=$('#program [data-filter=venue]'),day=all('#program .prg-item').find(el=>el.dataset.venue.toLowerCase()===pins[i].ariaLabel.toLowerCase())
     $('#program [data-filter=track]').value=''
     select.value=day?.dataset.venue||''
@@ -415,7 +458,8 @@ function start(atmosphere){
     const el=e.target.closest('[data-area],[data-zone],[data-filter-zone],[data-tour],[data-scene]')
     if(!el)return
     const d=el.dataset
-    if(d.area!=null||d.zone!=null)openArea(Number(d.area??d.zone))
+    if(d.area!=null)openArea(+d.area)
+    if(d.zone!=null)focusZone(+d.zone)
     if(d.filterZone!=null)filterProgram(+d.filterZone)
     if(d.tour!=null)openTour()
     if(d.scene!=null)window.showDialog('<h2>'+el.innerText+'</h2><div class="view360"><img alt="" src="'+el.querySelector('img').src+'"></div><button class="btn btn-dark" data-tour>Смотреть тур</button>')

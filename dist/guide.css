@@ -1,0 +1,36 @@
+.guide-fab{position:fixed;z-index:22;right:max(18px,env(safe-area-inset-right));bottom:max(19px,env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:9px;padding:10px 18px 10px 12px;min-height:52px;color:#faffef;font-size:15px;font-weight:800;background:linear-gradient(125deg,#195338,#06291f 82%);border:1px solid #cbff9c9c;border-radius:40px;box-shadow:0 6px 20px #00231738,inset 0 0 18px #75ff7d17;transition:transform .22s}
+.guide-fab:hover{transform:translateY(-3px)}
+.guide-fab svg,#guide i svg{width:26px;color:#d2ff92;filter:drop-shadow(0 0 6px #bcff5370)}
+.pulse-toast{bottom:max(83px,calc(env(safe-area-inset-bottom) + 64px))}
+#guide{position:fixed;inset:auto max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) auto;margin:0;width:min(412px,calc(100vw - 28px));max-height:none;background:#f6fbf6;border:1px solid #ffffffb5;box-shadow:0 24px 96px #041f1880;overflow:hidden}
+#guide::backdrop{background:#001c1142;backdrop-filter:none}
+.guide-shell{height:min(660px,calc(100dvh - 42px));display:grid;grid-template-rows:auto minmax(0,1fr) auto;font-size:15px}
+#guide header{display:flex;align-items:center;gap:12px;padding:20px;color:white;background:radial-gradient(100% 160% at 105% 105%,#517e3c,transparent),linear-gradient(140deg,#164f3b,#0a291e)}
+#guide i,#guide .guide-x{display:grid;place-items:center;border-radius:50%;width:44px;height:44px;background:#e0ffb619;border:1px solid #deffbe63}
+#guide h2{font-size:21px;letter-spacing:-.025em}
+#guide-status{display:block;margin-top:3px;color:#dbffb3}
+#guide .guide-x{margin-left:auto;background:none;font-size:26px;border:none}
+#guide-log{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;position:relative;display:flex;flex-direction:column;gap:10px;padding:18px;background:radial-gradient(circle at 85% 1%,#def4c5,transparent 32%),linear-gradient(145deg,#eef5ec,#eaf5f0)}
+.guide-msg{padding:15px;border-radius:5px 21px 21px 21px;box-shadow:0 2px 5px #214d3210;background:white;align-self:flex-start;line-height:1.48;max-width:98%;overflow-wrap:anywhere}
+.guide-msg strong{font-size:18px;line-height:1.28}
+.guide-msg p:not(:first-child),.guide-msg small{display:block;margin-top:9px}
+.guide-msg small{color:#4b6259}
+.guide-self{align-self:flex-end;background:#15553b;color:white;border-radius:18px 18px 5px 18px;padding:10px 15px}
+.guide-choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.guide-option{padding:9px 12px;background:#f4faf0;border-radius:19px;font-size:14px;font-weight:700;color:#15553b;border:1px solid #cde4cf;text-align:left}
+.guide-msg>.guide-option{margin-top:9px;display:block;background:#d2fc9f;border-color:transparent}
+.guide-msg>.guide-session{width:100%;padding:10px 13px;border:1px solid #d6e9d9;border-radius:13px;background:#f3f9f4}
+.guide-session span{display:block;font-size:12px;margin-top:5px;color:#465f52;font-weight:600}
+#guide button:hover{background-color:#e6f7c6;color:#10502f}
+.guide-bar{padding:12px 16px 15px;background:white}
+.guide-bar small{color:#52685d;display:block;line-height:1.35;font-size:12px;margin-top:8px}
+.guide-bar form{border-radius:25px;border:1px solid #b0d4bc;display:flex;padding:4px;align-items:center}
+.guide-bar form:focus-within{border-color:#238855;box-shadow:0 0 0 2px #5ec98622}
+.guide-bar form input{width:100%;min-width:0;background:transparent;border:none;padding:7px 10px;outline:none;font-size:16px}
+.guide-bar button{background:#0c4f33;color:white;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;flex:none}
+.guide-bar button svg{width:21px}
+#guide-opt{display:flex;gap:6px;align-items:center;font-size:13px;margin:0 0 10px}
+#guide-opt input{accent-color:#12663a;width:17px;height:17px;flex:none}
+.guide-ai{padding:10px 12px;background:#f1f8ea;font-size:14px;border-radius:12px}
+@media(max-width:900px){.guide-fab{padding:10px;min-height:46px;right:12px}.guide-fab span{display:none}}
+@media(max-width:500px){#guide{inset:auto 8px max(8px,env(safe-area-inset-bottom)) 8px;width:auto}.guide-shell{height:min(715px,calc(100dvh - env(safe-area-inset-bottom) - 28px))}#guide-log{padding:12px}#guide header{padding:13px}.guide-msg{padding:13px}}

@@ -4,7 +4,7 @@ import {once} from 'node:events'
 import {IslandRenderer} from './island-motion.js'
 function load(id){
   const detail=id>=720, w=detail?960:896,h=detail?432:672,n=w*h
-  const raw=new Uint8ClampedArray(fs.readFileSync('art/frames/'+String(id).padStart(3,'0')+'.data'))
+  const raw=new Uint8ClampedArray(fs.readFileSync((process.env.FRAMES_DIR||'art/frames')+'/'+String(id).padStart(3,'0')+'.data'))
   if(raw.length!==n*5)throw new Error('Bad frame '+id)
   const renderer=new IslandRenderer(w,h)
   renderer.setBase(raw,id/2,raw.subarray(n*4))

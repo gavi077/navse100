@@ -15,7 +15,7 @@ const structure={
   winners:'season name region city category status image summary results url? approved published',
   packages:'id role icon label title audience offer example cta cost?',
   schedule:'day start end venue track name description citySlug documentUrl? speakerId? sample published?',
-  cities:'slug name region type start end venue coords label? theme title body documentUrl? registration? published?',
+  cities:'slug name region type start? end? plannedYear? venue coords label? theme title body documentUrl? registration? published?',
   speakers:'id name position photo bio topic url? published?',
   articles:'slug category title description date author image alt body published?'
 }
@@ -52,7 +52,7 @@ function validate(key,rows) {
         if(['id','speakerId'].includes(k))verify(/^[a-z0-9_-]{1,96}$/.test(s),at)
         if(['slug','id'].includes(k)){verify(!unique.has(s),'Повтор идентификатора '+s);unique.add(s)}
         if(['url','photo','image','documentUrl'].includes(k))verify(safeAddress.test(s)&&!s.includes('..'),at)
-        if(k==='season')verify(/^20\d\d$/.test(s),at)
+        if(k==='season'||k==='plannedYear')verify(/^20\d\d$/.test(s),at)
         if(k==='day'||k==='date'||(key==='cities'&&['start','end'].includes(k)))verify(validDate(s),at)
         if(key==='schedule'&&['start','end'].includes(k))verify(/^([01]\d|2[0-3]):[0-5]\d$/.test(s),at)
         if(choices[k]&&(k!=='category'||key==='articles'))verify(choices[k].includes(s),at)
@@ -60,7 +60,11 @@ function validate(key,rows) {
       out[k]=v
     }
     if(key==='winners') verify(out.approved||!out.published,'Подтвердите результат перед публикацией.')
-    if(key==='schedule'||key==='cities')verify(out.start<=out.end,'Начало позже окончания.')
+    if(key==='cities'){
+      verify(out.plannedYear ? !out.start&&!out.end : out.start&&out.end, 'Укажите обе даты или только планируемый год.')
+      verify(!out.plannedYear||!out.registration, 'Сначала укажите даты встречи, затем откройте регистрацию.')
+    }
+    if(key==='schedule'||(key==='cities'&&!out.plannedYear))verify(out.start<=out.end,'Начало позже окончания.')
     return out
   })
 }
@@ -81,7 +85,7 @@ function routes(){
 }
 function build(){
   const before=routes()
-  execFileSync(process.execPath,['build.mjs'],{cwd:root,timeout:30000,stdio:'pipe'})
+  execFileSync(process.execPath,['build.cjs'],{cwd:root,timeout:30000,stdio:'pipe'})
   const after=routes(), stamp=String(Date.now())
   for(const route of before){
     if(after.has(route))continue

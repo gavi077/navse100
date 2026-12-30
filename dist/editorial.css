@@ -181,3 +181,22 @@
   .pulse-toast {animation:none}
   .pulse-pic img, .pulse-switch span::before {transition:none}
 }
+
+.personal-note {padding:16px 18px;background:#e3f4d8;border-radius:16px}
+.passport {border-radius:23px;margin:23px 0 12px;padding:24px;color:white;background:linear-gradient(99deg,#0e382b 0%,#0e382bf5 43%,#0c2b2047),url(/assets/hero.webp) no-repeat right -96px bottom 16px / 75% auto,#316146}
+.passport h3 {color:#d6ff93;font-size:1.35rem}
+.passport p {font-size:.91rem;max-width:64%}
+.passport p:empty {display:none}
+.passport label {display:block;font-size:.92rem;font-weight:700;max-width:245px}
+.passport input {display:block;width:100%;background:#fcfff8;border-radius:11px;color:#133926;padding:11px 14px;font-size:16px;border:0;margin:5px 0 13px}
+.passport .btn {font-size:.9rem;min-height:43px;padding:11px 18px}
+@media(max-width:560px){.passport{background:linear-gradient(112deg,#103c2b,#195641);padding:18px}.passport p{max-width:none}}
+.pulse-story a[aria-busy=true]{cursor:progress;opacity:.78}
+#modal:has(.reading-panel){inset:0 0 0 auto;border-radius:26px 0 0 26px;width:min(720px,100%);height:100dvh;max-height:100dvh;background:#f9fffaef;backdrop-filter:blur(20px);margin:0;animation:read-in .32s cubic-bezier(.2,.6,.3,1)}
+@keyframes read-in{from{transform:translateX(45%);opacity:.3}to{transform:none;opacity:1}}
+.reading-panel{padding:16px 0 36px}
+.reading-panel .eyebrow{max-width:88%}
+.reading-panel .article-meta{font-size:.96rem}
+.reading-panel .article-cover{margin:22px auto}
+.reading-panel .article-bottom{flex-wrap:wrap}
+@media(max-width:560px){#modal:has(.reading-panel){border-radius:0}.reading-panel .article-text p{font-size:1.02rem}}

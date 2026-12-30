@@ -3,3 +3,13 @@ node_modules/
 data/previous/
 art/frames/
 art/island
+data/*.json
+__pycache__/
+*.py[cod]
+.openai/
+.fcc-openrouter/
+*.key
+*.dpapi
+*.pem
+*.zip
+.DS_Store
