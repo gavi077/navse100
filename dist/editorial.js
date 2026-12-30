@@ -1,5 +1,6 @@
+import { siteRoot, siteUrl } from './site-paths.js'
 // Visitor responses stay in the current dialog and are never posted.
-const image = name => '/assets/pulse-' + name + '.webp'
+const image = name => siteUrl('assets/pulse-' + name + '.webp')
 const btn = (label, attrs, variant = 'dark') => `<button type="button" class="btn btn-${variant}" ${attrs}>${label}</button>`
 const source = (url, label) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`
 const pick = (el, selector) => el.querySelector(selector)
@@ -139,7 +140,7 @@ function energy() {
     }
     pick(area,'[data-save]').onclick=()=>{
       const note = ['Здорово на все 100!', '13–15 августа 2027, Москва, ВДНХ, павильон № 55', '',
-        ...stops.map((id,i)=>(i+1)+'. '+paths[id].join('\n')), '', 'Программа фестиваля', location.origin+'/#program'].join('\n\n')
+        ...stops.map((id,i)=>(i+1)+'. '+paths[id].join('\n')), '', 'Программа фестиваля', siteUrl('#program')].join('\n\n')
       const url = URL.createObjectURL(new Blob(['\uFEFF'+note], {type:'text/plain;charset=utf-8'}))
       const link = document.createElement('a')
       link.href=url
@@ -390,7 +391,9 @@ document.addEventListener('click',async event=>{
   const a=event.target.closest('.pulse-story a,.pulse-toast a')
   if(!a || event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return
   const url=new URL(a.href)
-  if(url.origin!==location.origin||!/^\/news\/[a-z0-9_-]+\/$/.test(url.pathname))return
+  if(url.origin!==siteRoot.origin||!url.pathname.startsWith(siteRoot.pathname))return
+  const articlePath=url.pathname.slice(siteRoot.pathname.length)
+  if(!/^news\/[a-z0-9_-]+\/$/.test(articlePath))return
   event.preventDefault()
   reading?.abort()
   const request=new AbortController()

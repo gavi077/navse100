@@ -1,3 +1,4 @@
+import { siteUrl } from './site-paths.js'
 const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
 const modal=$('#modal'),body=$('#dialog-body'),menu=$('#more')
 function setMenu(open){
@@ -76,10 +77,10 @@ function start(atmosphere){
   ]
   const pins=all('.marker'),motion=$('#motion'),model=$('.model'),poster=$('.model .poster'),film=$('.island-film')
   const mobile=matchMedia('(max-width: 740px), (pointer: coarse)').matches
-  const videoPath=mobile?'/assets/island-small.mp4':'/assets/island.mp4'
+  const videoPath=siteUrl(mobile?'assets/island-small.mp4':'assets/island.mp4')
   const duration=96, rate=15
   const norm=d=>(d%360+360)%360
-  const src=d=>'/views/'+String(Math.round(norm(d)/10)*10%360).padStart(3,'0')+'.webp'
+  const src=d=>siteUrl('views/'+String(Math.round(norm(d)/10)*10%360).padStart(3,'0')+'.webp')
   const clock=sec=>Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0')
   let manual=reduce||!!navigator.connection?.saveData,visible=false,hidden=false,hovered=false
   let drag=null,resumeTimer,wait=false,tour=null,lastAngle=0,detail=null
@@ -310,7 +311,7 @@ function start(atmosphere){
     clip.setAttribute('role','img');clip.setAttribute('aria-label',preview.alt)
     clip.playsInline=clip.defaultMuted=clip.muted=clip.loop=true
     clip.disablePictureInPicture=clip.disableRemotePlayback=true
-    clip.src='/assets/zone-'+i+'.mp4'
+    clip.src=siteUrl('assets/zone-'+i+'.mp4')
     preview.replaceWith(clip)
     clip.play().catch(()=>{if(detail===clip){releaseDetail();clip.replaceWith(preview)}})
   }
@@ -403,7 +404,7 @@ function start(atmosphere){
   function openArea(i){
     hovered=false
     const title=pins[i].ariaLabel
-    window.showDialog('<div class="eyebrow">Площадка фестиваля</div><h2>'+title+'</h2><img class="zone-cover" src="/assets/zone-'+i+'.webp" alt="'+title+' на макете фестиваля"><p class="area-desc">'+zones[i][3]+'</p><div class="biz-actions"><a class="btn btn-dark" href="#program" data-filter-zone="'+i+'">События площадки</a>'+(i===4?'<a class="btn btn-light" href="#competition">О конкурсе</a>':'<button class="btn btn-light" data-register="visitor">Иду на фестиваль</button>')+'</div>')
+    window.showDialog('<div class="eyebrow">Площадка фестиваля</div><h2>'+title+'</h2><img class="zone-cover" src="'+siteUrl('assets/zone-'+i+'.webp')+'" alt="'+title+' на макете фестиваля"><p class="area-desc">'+zones[i][3]+'</p><div class="biz-actions"><a class="btn btn-dark" href="#program" data-filter-zone="'+i+'">События площадки</a>'+(i===4?'<a class="btn btn-light" href="#competition">О конкурсе</a>':'<button class="btn btn-light" data-register="visitor">Иду на фестиваль</button>')+'</div>')
     animateDetail(i)
   }
   function filterProgram(i){
@@ -435,7 +436,7 @@ function start(atmosphere){
   function openTour(){
     const before=lastAngle
     hovered=false;drag=null
-    window.showDialog('<div class="tour-screen"><div class="tour-stage"><img class="poster" alt="" src="/assets/hero.webp"></div><div class="eyebrow">Здорово на все 100! · 2027</div><h2>Остров фестиваля</h2><p></p><div class="tour-controls"><button aria-label="Пауза">'+$('#motion .pause').innerHTML+'</button><time>0:00</time><input type="range" min="0" max="'+duration+'" step="0.05" value="0" aria-label="Ход тура">'+clock(duration)+'</div></div>')
+    window.showDialog('<div class="tour-screen"><div class="tour-stage"><img class="poster" alt="" src="'+siteUrl('assets/hero.webp')+'"></div><div class="eyebrow">Здорово на все 100! · 2027</div><h2>Остров фестиваля</h2><p></p><div class="tour-controls"><button aria-label="Пауза">'+$('#motion .pause').innerHTML+'</button><time>0:00</time><input type="range" min="0" max="'+duration+'" step="0.05" value="0" aria-label="Ход тура">'+clock(duration)+'</div></div>')
     const stage=$('.tour-stage')
     stage.append($('.model .island-badge').cloneNode(true))
     stage.insertAdjacentHTML('beforeend',$('.model .vd-heart').outerHTML.replaceAll('vh-','tour-heart-'))

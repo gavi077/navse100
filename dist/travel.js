@@ -1,3 +1,4 @@
+import { siteUrl } from './site-paths.js'
 const routes=[
   ['Шаттл','M326 387 C279 362 173 361 184 331 C197 289 243 292 296 303 S440 303 432 268 L429 249',
     '«Северная петля»','В проекте маршрута шаттл отправляется от Главного входа каждые 15 минут с 09:00 до 20:00. Выходите у площади Промышленности и идите к павильону № 55. Перед поездкой уточните работу шаттла.'],
@@ -8,7 +9,7 @@ function route(){
   window.showDialog(`<div class="travel-dialog"><div class="eyebrow">Как добраться · ВДНХ</div>
     <h2>От арки до ракеты</h2>
     <div class="route-options" role="group" aria-label="Выбор маршрута"><button>Шаттл</button><button>Пешком</button></div>
-    <div class="travel-stage"><img src="/assets/hero.webp" alt="Условная схема движения от арки к павильону № 55">
+    <div class="travel-stage"><img src="${siteUrl('assets/hero.webp')}" alt="Условная схема движения от арки к павильону № 55">
       <svg viewBox="0 0 640 480" aria-hidden="true" fill="none" stroke-linecap="round">
         <path stroke="#006741" stroke-width="9"/><path stroke="#dfff6b" stroke-width="4" stroke-dasharray="8 6"/>
         <g stroke="white" stroke-width="3" fill="#025537"><circle cx="326" cy="387" r="8"/><circle cx="429" cy="249" r="8"/></g>

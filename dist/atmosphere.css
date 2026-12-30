@@ -164,8 +164,8 @@
 .island-film{
   position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
   display:block;object-fit:fill;opacity:0;background:transparent;
-  -webkit-mask:url('/assets/island-edge.png') center/100% 100% no-repeat;
-  mask:url('/assets/island-edge.png') center/100% 100% no-repeat
+  -webkit-mask:url('./assets/island-edge.png') center/100% 100% no-repeat;
+  mask:url('./assets/island-edge.png') center/100% 100% no-repeat
 }
 .island-film.ready{opacity:1}
 .model,.tour-stage,.model .marker{

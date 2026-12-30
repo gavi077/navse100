@@ -1,3 +1,4 @@
+import { siteUrl } from './site-paths.js'
 import { containsSecret, draftFieldError, draftCsv } from './privacy.js'
 
 const one = (q, root=document) => root.querySelector(q)
@@ -188,7 +189,7 @@ function startRegistration(trigger) {
       <p>Уже сейчас можно описать свой проект, его пользу и подтверждённые результаты. Сохраните черновик, чтобы вернуться к нему после открытия конкурса.</p>
       <div class="biz-actions">
         <button type="button" class="btn btn-dark" data-biz-project>Подготовить проект</button>
-        <a class="biz-link" href="/#documents" data-biz-docs>Шаблон проекта</a>
+        <a class="biz-link" href="${siteUrl('#documents')}" data-biz-docs>Шаблон проекта</a>
       </div>
     </div>`)
   } else replaceRegistration(registrationContent(role,initial))

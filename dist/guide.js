@@ -141,6 +141,7 @@ async function openGuide(topic,interest){
   if(topic==='energy'&&Object.hasOwn(topics,interest)){
     answer(topics[interest],interest,true)
   }else if(Object.hasOwn(topics,topic))answer(topics[topic],topic)
+  if(document.documentElement.hasAttribute('data-static-host'))return
   probe=new AbortController()
   const check=probe
   const timer=setTimeout(()=>check.abort(),2500)

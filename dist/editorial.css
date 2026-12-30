@@ -183,7 +183,7 @@
 }
 
 .personal-note {padding:16px 18px;background:#e3f4d8;border-radius:16px}
-.passport {border-radius:23px;margin:23px 0 12px;padding:24px;color:white;background:linear-gradient(99deg,#0e382b 0%,#0e382bf5 43%,#0c2b2047),url(/assets/hero.webp) no-repeat right -96px bottom 16px / 75% auto,#316146}
+.passport {border-radius:23px;margin:23px 0 12px;padding:24px;color:white;background:linear-gradient(99deg,#0e382b 0%,#0e382bf5 43%,#0c2b2047),url(./assets/hero.webp) no-repeat right -96px bottom 16px / 75% auto,#316146}
 .passport h3 {color:#d6ff93;font-size:1.35rem}
 .passport p {font-size:.91rem;max-width:64%}
 .passport p:empty {display:none}
