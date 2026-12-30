@@ -78,3 +78,16 @@ html:has(.enlarged){overflow:hidden}
   .travel-model{margin:4px auto -14%}
   .travel-info dl div{grid-template-columns:68px 1fr}
 }
+@media(max-width:350px){
+  [data-light-picker] span,[data-light-picker] input:checked+span{width:36px}
+  .island [data-light-picker] b{display:none!important}
+}
+@media(max-height:490px) and (orientation:landscape) {
+  .enlarged .island{width:min(93vw,111dvh)}
+  .enlarged .island .island-ui {bottom:-8%;left:1%;right:1%}
+  .enlarged #motion .touch-icon,.enlarged .tour>span:nth-child(2){display:none}
+  .enlarged .tour{width:45px;padding:5px;justify-content:center}
+  .enlarged .tour b{width:31px}
+  .enlarged [data-light-picker] input:checked+span{width:36px}
+  .enlarged [data-light-picker] b{display:none!important}
+}

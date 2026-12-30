@@ -34,3 +34,8 @@
 .guide-ai{padding:10px 12px;background:#f1f8ea;font-size:14px;border-radius:12px}
 @media(max-width:900px){.guide-fab{padding:10px;min-height:46px;right:12px}.guide-fab span{display:none}}
 @media(max-width:500px){#guide{inset:auto 8px max(8px,env(safe-area-inset-bottom)) 8px;width:auto}.guide-shell{height:min(715px,calc(100dvh - env(safe-area-inset-bottom) - 28px))}#guide-log{padding:12px}#guide header{padding:13px}.guide-msg{padding:13px}}
+.trip-tools .guide-inline{color:#dbffad;border-color:#cfff9775;background:#c6fc8221;font-weight:800}
+.trip-tools .guide-inline:hover{background:#cbff8154;color:white}
+@media(min-width:921px) and (max-width:1049px){.trip-tools button{padding-inline:8px}.trip-tools{gap:8px}}
+@media(max-width:410px){.masthead .trip-tools{gap:6px}.trip-tools button{padding-inline:7px;gap:4px}.trip-tools [data-copy-promo] svg{display:none}}
+@media(max-width:350px){.trip-tools button{font-size:11px;padding-inline:6px}.trip-tools [data-route] svg{display:none}}

@@ -176,3 +176,13 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('[data-guide]')
   if(button)openGuide(button.dataset.guide,button.dataset.interest)
 })
+
+// Do not cover the cards or the rotation controls with a second launcher.
+// The compact chip in the hero yields to the floating button further down.
+const dock=document.querySelector('.guide-inline')
+const floating=document.querySelector('.guide-fab')
+if('IntersectionObserver' in window&&dock){
+  new IntersectionObserver(([entry])=>{
+    floating.hidden=entry.isIntersecting||entry.boundingClientRect.top>=0
+  },{rootMargin:'10px 0px 0px 0px'}).observe(dock)
+}else floating.hidden=false

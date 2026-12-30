@@ -1,4 +1,4 @@
-import {guide} from './guide.mjs';
+import {guide,inlineGuide} from './guide.mjs';
 import {travel} from './travel.mjs';
 import fs from 'node:fs';
 import {program, speakers, geography, archive, speakerProfiles, regionalPages, cityRecords} from './program.mjs';
@@ -81,11 +81,12 @@ const hero=`<div class="masthead"><eclipse-sky aria-hidden="true"></eclipse-sky>
 <div class="date-line">${icons.bolt}<span>13–15 августа 2027</span><i></i><span>Москва · ВДНХ · № 55</span><i></i><span>Вход свободный</span></div>
 <h1>Здорово<br><em>на все сто!</em></h1>
 <p class="subhead">II Всероссийский оздоровительный фестиваль</p>
-<p class="pitch">Как оставаться здоровым и энергичным до 100 лет? <br>Чекапы, лекции и тренировки в павильоне № 55.</p>
+<p class="pitch">Как оставаться здоровым и энергичным до 100 лет? <br>Чекапы, лекции и тренировки у павильона № 55.</p>
 <div class="actions">${visitor}<button class="btn outline" data-register="partner">Стать партнёром</button><button class="btn simple" data-register="contestant">Подать проект</button></div>
 <div class="clock">${icons.time}<span>До фестиваля</span><time id="clock" datetime="2027-08-13T09:00:00+03:00">13 августа 2027</time></div>
 <div class="trip-tools"><button data-route>${icons.pin} Как добраться</button>
-<button data-copy-promo title="Скопировать промокод ZDOROVO20. Скидка на проживание пока не подтверждена">Отели <b>−20%</b> <span>ZDOROVO20</span> ${svg('<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/>')}</button></div>
+<button data-copy-promo title="Скопировать промокод ZDOROVO20. Скидка на проживание пока не подтверждена">Отели <b>−20%*</b> <span>ZDOROVO20</span> ${svg('<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/>')}</button>
+${inlineGuide}</div>
 </div>${island}</div></div><div class="stats wrap">${stats}</div>`;
 const about=`<section class="section about" id="about"><div class="wrap">
 <div class="about-title"><h2>О фестивале</h2><button class="btn btn-dark" data-energy>Составить свой маршрут ${icons.rotate}</button></div>
