@@ -1,39 +1,40 @@
+import { Lens } from './finish.js'
 import { landmarks } from './landmarks.js'
 // Orthographic projection and depth convention match art/island.cpp. Positive
 // Z faces the visitor. The depth plane carries the distance along the view ray.
-import { fountain, wheel } from './water.js'
+import { fountain, wheel, rocketJets } from './water.js'
 import { crowd } from './crowd.js'
 const {min,max,cos,sin,hypot,sqrt,ceil,floor,abs,PI}=Math
-const up=cos(.317),down=sin(.317),tau=PI*2
+const up=cos(.344),down=sin(.344),tau=PI*2
 const clip=v=>min(1,max(0,v))
-const glowGold=0xffdf8d
 export class IslandRenderer{
-  constructor(w=896,h=672){
+  constructor(w=960,h=720){
     this.w=w;this.h=h
     this.pixels=new Uint8ClampedArray(w*h*4)
+    this.lens=new Lens(w,h)
     this.base=new Uint8ClampedArray(w*h*4)
     this.depth=new Float32Array(w*h)
     this.z=new Float32Array(w*h)
-    this.up=up;this.down=down;this.scale=w/51.6;this.x=w*.5;this.y=h*.627
+    this.up=up;this.down=down;this.scale=w/51.6;this.x=w*.5;this.y=h*.613
     this.orient(0)
   }
   focus(zone){
-    const points=[[-16,1.53,4.5],[-13,1.91,-4],[-11.25,1.7,12],[12.4,1.44,15.2],[16,1.9,7.3]]
-    const angles=[-.52,-.28,.21,-.21,.18]
+    const points=[[-10.7,1.1,-5.8],[11.85,2.62,-8.44],[-14.7,1.2,11.8],[12.72,.91,7.08],[15.86,1.65,-.23]]
+    const angles=[-.89,.21,.55,-.065,.136]
     this.up=cos(.54);this.down=sin(.54)
-    this.scale=this.w/(zone===3?13.9:17)
-    this.orient((angles[zone]+.30)*180/PI)
+    this.scale=this.w/(zone===1?16.5:11)
+    this.orient(angles[zone]*180/PI)
     this.x=this.w*.5;this.y=this.h*.5
     const [x,y]=this.project(points[zone])
     this.x+=this.w*.5-x;this.y+=this.h*.5-y
     this.zone=zone
   }
   orient(deg){
-    const {up,down}=this;this.angle=deg*PI/180-.30
+    const {up,down}=this;this.angle=deg*PI/180
     this.cs=cos(this.angle);this.sn=sin(this.angle)
-    this.lx=-.435*this.cs+.60*this.sn
-    this.ly=-.68*up+down*(.60*this.cs+.435*this.sn)
-    this.lz=.68*down+up*(.60*this.cs+.435*this.sn)
+    this.lx=.543*this.cs+.317*this.sn
+    this.ly=-.77*up+down*(.317*this.cs-.543*this.sn)
+    this.lz=.77*down+up*(.317*this.cs-.543*this.sn)
     this.deg=deg
   }
   project(p){
@@ -41,7 +42,7 @@ export class IslandRenderer{
     const x=p[0]*this.cs+p[2]*this.sn, z=p[2]*this.cs-p[0]*this.sn
     return [this.x+x*this.scale,this.y-(up*p[1]-z*down)*this.scale,z*up+p[1]*down]
   }
-  // Decoded video has the colour in the upper half and depth in the lower.
+  // Keyframes carry straight RGBA and one quantised eye-depth sample per pixel.
   setBase(rgba,deg,depth=null){
     const base=this.base,n=this.depth.length,z=this.depth
     base.set(rgba.subarray(0,n*4))
@@ -130,20 +131,21 @@ export class IslandRenderer{
     const yaw=a+this.angle,sinA=sin(yaw),cosA=cos(yaw)
     if(cosA<.065)return
     const w=this.w,sz=this.scale
-    const center=[x-1.36*sin(a),2.144,z-1.36*cos(a)]
-    const [u,v,d]=this.project(center),wid=2.85*sz*cosA,hh=sz*1.363*up
+    const scale=id===0?.65:.54,hw=id===0?1.85:1.64,hh0=id===0?1.025:.73
+    const center=[x+.136*sin(a),id===0?1.762:1.282,z+.136*cos(a)]
+    const [u,v,d]=this.project(center),wid=hw*sz*cosA,hh=sz*hh0*up
     const sweep=((t*.34+id*.4)%1.3)*1.32-.28
     const phase=t*1.72+id*1.69
     for(let i=ceil(u-wid);i<=floor(u+wid);i++){
       if(i<0||i>=w)continue
       const tx=(i-u)/wid,sx=tx*.5+.5
-      const dz=-sinA*tx*2.85,h0=v+down*dz*sz
+      const dz=-sinA*tx*hw,h0=v+down*dz*sz
       const shimmer=sin(phase*1.84+sx*4.2)*.5+.5
       const highlight=max(0,1-abs(sweep-sx)*8)
       for(let j=ceil(h0-hh);j<=floor(h0+hh);j++){
         if(j<0||j>=this.h)continue
         const ty=(j-h0)/hh,sy=ty*.5+.5
-        const k=j*w+i,depth=d+up*dz-down*ty*1.363
+        const k=j*w+i,depth=d+up*dz-down*ty*hh0
         if(this.depth[k]>depth+.32)continue
         let R=5,G=58,B=37
         if(id===0){
@@ -176,14 +178,14 @@ export class IslandRenderer{
         this.pixels[pt+3]=255;this.z[k]=depth
       }
     }
-    const place=(dx,dy)=>[center[0]+cos(a)*dx+.11*sin(a),center[1]+dy,center[2]-sin(a)*dx+.11*cos(a)]
+    const place=(dx,dy)=>[center[0]+cos(a)*dx*scale+.11*sin(a),center[1]+dy*scale,center[2]-sin(a)*dx*scale+.11*cos(a)]
     if(id===1){
       const lift=cos(phase)*.58,turn=sin(phase)*.28
-      this.ball(place(turn,.72),.194,0xfffdee)
-      this.line(place(turn,.38),place(0,-.19),.14,0xfffef3)
+      this.ball(place(turn,.72),.119,0xfffdee)
+      this.line(place(turn,.38),place(0,-.19),.087,0xfffef3)
       for(const sign of [-1,1]){
-        this.line(place(0,-.19),place(sign*.53,-.88),.114,0xfffff3)
-        this.line(place(turn,.31),place(turn+sign*.74,.46+lift),.098,0xfffef4)
+        this.line(place(0,-.19),place(sign*.53,-.88),.064,0xfffff3)
+        this.line(place(turn,.31),place(turn+sign*.74,.46+lift),.056,0xfffef4)
       }
     }
     if(id===2){
@@ -205,11 +207,13 @@ export class IslandRenderer{
     this.z.set(this.depth)
     this.emission=true
     if(this.zone===undefined)wheel(this,loop?t*41/60.32:t)
-    this.screen(-16,4.5,.65,0,t);this.screen(-13,-4,.65,1,t);this.screen(16,7.3,-.45,2,t)
+    this.screen(-10.7,-6.1,.31,0,t)
+    this.screen(14.17,1.33,-.28,cos(2*Math.PI*t/7.54)>.15?2:1,t)
+    if(this.zone===undefined||this.zone===1||this.zone===4)rocketJets(this,t)
     if(this.zone===undefined||this.zone===3||this.zone===2)fountain(this,t)
     this.emission=false
     crowd(this,t,loop)
-    if(this.zone===undefined)landmarks(this,t)
-    return this.pixels
+    landmarks(this,t)
+    return this.lens.expose(this.pixels)
   }
 }

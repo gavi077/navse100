@@ -996,18 +996,28 @@
     }
     glow(.87*r, -.35*r, r*1.3, [[0,'#fffdea'],[.1,'#fffab0db'],[.36,'#ffce547a'],[1,'#ffbb2300']])
     sparkle(.87*r, -.35*r, r*(sunset ? .24 : 1.6), '#fffbea')
+    // A small diffraction star across the corona, opposite the primary light.
+    const shift = sunset ? .84 : 1.4, radius = sunset ? .36 : 1.22
+    glow(-shift*r, .61*shift*r, 2.6*radius*r, [[0,'#fffee9'],[.23,'#fff5aab0'],[1,'#ffe18800']])
+    g.rotate(-.55)
+    sparkle(-shift*r*1.17, 0, radius*r*1.36, '#fffbea')
   }
 
   // World positions in art/island.cpp. The width is a fraction of the
   // model's width. Distant path lamps fade behind the buildings.
   const lights = [
-    ['spire', 1.15, 20.2, -8.7, .095],
-    ['tower', 1.15, 9.4, -8.7, .23],
-    ['vostok', 16.4, 8.5, -4.46, .13],
-    ['glass', 11.66, 3, -4.95, .174],
-    ['water', 1.65, 1.6, 7.6, .235],
-    ...[[-4.68,17.83],[-6.43,9.81],[9.73,9.81],[-5.27,1.46],[8.57,1.46],
-      [-6.86,-15.89],[0,-15.89],[6.86,-15.89]].map(([x,z]) => ['lamp',x,4,z,.067])
+    ['spire', -13.12, 10.26, 2.03, .079],
+    ['tower', -13.12, 3.4, 2.03, .185],
+    ['dome', -4.31, 11.14, -17.78, .166],
+    ['tower', -3.08, 2, -10.27, .156],
+    ['vostok', 2.55, 5.87, -3.33, .129],
+    ['glass', 10.8, 3.58, -8.95, .203],
+    ['water', -4.4, 1.58, 10.45, .22],
+    ['water', 2.5, .5, -3.5, .225],
+    ...[[-18.41,11.9],[-16.82,6.62],[-13.93,16.62],[-4.67,21.43],[1.25,13.94],
+      [-9.6,-3.02],[-7.48,-8.61],[1.82,-11.04],[5.42,-10.12],[21.37,4.07],
+      [16.12,13.28],[12.97,17.78],[4.11,5.69],[-1.62,22.63]]
+      .map(([x,z]) => ['lamp',x,3.89,z,.05])
   ]
 
   class EclipseSky extends HTMLElement {
@@ -1080,11 +1090,11 @@
     position(degrees) {
       this.angle = degrees
       if (!this.mode || this.mode === 'day') return
-      const a = degrees*PI/180 - .30, c = cos(a), s = sin(a)
+      const a = degrees*PI/180, c = cos(a), s = sin(a)
       for (const {el, type, x, y, z, width} of this.sources) {
         const depth = z*c - x*s
         const left = .5 + (x*c + z*s)/51.6
-        const top = .627 - (y*cos(.317) - depth*sin(.317))/(51.6*.75)
+        const top = .613 - (y*cos(.344) - depth*sin(.344))/(51.6*.75)
         const dx = left/width*100 - 50, dy = top*.75/width*100 - 50
         el.style.transform = 'translate(' + dx + '%, ' + dy + '%)'
         if (type === 'lamp') el.style.opacity = min(1, max(0, (depth + 3)/5))

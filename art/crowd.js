@@ -14,7 +14,7 @@ function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294
 const pick = a => a[floor(random()*a.length)]
 function costume(height, shirt) {
   return {
-    h:height||1.05+.18*random(), shirt:shirt||pick(shirts), pants:pick(slacks),
+    h:height||.78+.18*random(), shirt:shirt||pick(shirts), pants:pick(slacks),
     skin:pick(complexions), hair:pick(hair), shoes:random()<.5?0x302e32:0xfff8de,
     cut:random(),phase:TAU*random(), stride:.63+.09*random(),
     rhythm:.88+.24*random(), stance:.85+.35*random(), hand:random()<.5?1:-1
@@ -38,44 +38,73 @@ function path(x,z,az,length,r,speed,gaps){
     walkers.push({x,z,az,length,r,speed,look,perimeter,offset})
   }
 }
-path( 2.03,20.02,0,6.84,.659,.57,[1.8,.8,2.4,1.3,.74,1.24,.78])
-path(-2.03,20.02,PI,6.84,.659,.49,[1,.73,2.7,1.08,2.6,.64,1.21])
-path(0,-1.16,PI/2,17.98,.467,.62,[.74,1.8,1,.52,1.22,.77,1.75,2.5,.68,1.2,1.4,.8,2.1,1.13,1.68,1])
-path(1.65,7.6,.45,0,6.90,.59,[1,.48,.96,.62,2.82,.85,1.23,.77,.9,1.67,.91,1.36,.65,.57])
-path(1.65,7.6,-.3,0,7.53,-.52,[1.2,1.6,1.32,.48,1,1.9,.52,1.1,2.2,.75,1.31,1])
-path(-8.68,5.15,PI/2,3.72,.548,.48,[1.13,.81,1.21,1.82,1.14,.93])
-// People who have stepped aside for a conversation.
-stand(-.45,17.33,.1,.96,CHAT)
-stand(.39,17.92,.1,-2.28,CHAT)
-stand(.22,16.88,.1,-.67,GREET)
-stand(-.58,20.54,.1,1.5,CHAT)
-stand(.45,20.26,.1,-1.35,WATCH)
-stand(-.1,22.47,.1,-.39,GREET,1.12,0xffdf97)
-stand(.45,22.9,.1,-.9,WATCH,.82,0x65d3c3)
-stand(10.02,6.08,.1,1.11,CHAT)
-stand(10.82,6.77,.1,-2.3,CHAT)
-stand(11.61,6.13,.1,1.45,GREET)
+// Unevenly spaced parties walk in opposite directions past the statues.
+// The single-file ring on the upper pool fits between its curb and the jets.
+const gaps=n=>Array.from({length:n},()=>.49+random()**1.8*1.7)
+path(-4.4,10.45,.64,0,6.50,.57,gaps(23))
+path(-4.4,10.45,-.73,0,7.02,-.58,gaps(17))
+path(2.5,-3.5,.22,0,6.74,.58,gaps(28))
+// Links between the exhibition halls, check-ups, market and sports plaza.
+path(-6.6,-5.7,.23,5.9,.49,.51,gaps(10))
+path(-14.65,8.28,PI/2,5.18,.57,.53,gaps(8))
+path(-14.1,14.08,PI/2,4.25,.48,-.43,gaps(7))
+path(5.75,7.11,.46,5.48,.54,-.52,gaps(9))
+path(.62,19.92,-.11,5.92,.58,.56,gaps(9))
+path(19.91,3.28,.16,4.32,.5,-.46,gaps(6))
+path(-14.84,-3.54,PI/2,4.05,.46,.48,gaps(6))
 
-function onStage(x,z,az,actors){
+// People who have stepped aside to chat, a visitor taking a picture,
+// and family groups gathered next to the exhibits.
+function party(x,z,yaw,child=false){
+  const sx=cos(yaw),sz=-sin(yaw)
+  stand(x-.34*sx,z-.34*sz,.1,yaw+1.33,CHAT)
+  stand(x+.34*sx,z+.34*sz,.1,yaw-1.38,random()<.22?GREET:WATCH)
+  if(child)stand(x-.11*sx-.51*sz,z-.11*sz+.51*sx,.1,yaw+PI,GREET,.65)
+}
+for(const [x,z,yaw,kid] of [
+  [-6.9,18.17,.27,1],[-10.52,16.11,-.8],[-12.5,15.61,.57],
+  [-1.55,18.73,1.07],[-.76,21.31,.24,1],[-4.42,19.56,.76],
+  [3.41,21.67,.19],[4.65,22.74,.41],[10.47,20.15,.51,1],
+  [3.89,12.07,-.48],[2.96,14.48,-.47,1],[5.39,9.73,.6],
+  [-18.66,8.53,.25],[-19.63,9.14,.9,1],[-8.13,-.71,-.15],
+  [-4.82,-8.67,.5],[-2.48,-9.89,-.17],[-8.32,-9.22,.64,1],
+  [-1.67,3.29,.19],[.66,4.41,.85,1],[2.87,4.22,.1],
+  [7.09,2.96,-.51],[9.9,-1.94,-.05],[13.62,-2.76,1.74,1],
+  [17.45,1.65,.33],[18.05,4.93,-.3],[17.96,7.02,.97],
+  [12.26,9.85,-.12],[14.03,11.36,.4],
+  [9.48,-8.63,.27],[15.44,-6.94,.43]
+])party(x,z,yaw,kid)
+
+const courtX=10.8,courtZ=5.7,courtY=.15
+function onStage(x,z,az,actors,y=.10){
   const s=sin(az), c=cos(az)
   for(const [l,f,turn,act,h,col] of actors)
-    stand(x+c*l+s*f,z-s*l+c*f,.36,az+turn,act,h,col)
+    stand(x+c*l+s*f,z-s*l+c*f,y,az+turn,act,h,col)
 }
-onStage(-16,4.5,.65,[
-  [-1.3,.6,.29,SPEAKER,1.16,0xffffff],[.23,.64,-1.11,WATCH],[1.15,1.24,-1.52,CHAT]
+onStage(-10.7,-6.1,.31,[
+  [-1.24,.58,.38,SPEAKER,.88,0xffffff],[.18,1.03,-1.85,WATCH],
+  [1.17,1.46,-2.14,CHAT],[-.79,1.77,PI,WATCH],[.14,2.14,-2.51,WATCH]
 ])
-onStage(-13,-4,.65,[
-  [-.4,.28,-.19,SPEAKER,1.19,0xffbf52],[1.12,.4,-.47,GREET,1.13,0x5be1b8]
+onStage(13.2,1,-.28,[
+  [-1.1,.9,.13,SPEAKER,.92,0xffbf52],[1.17,1.03,-.48,GREET,.87,0x5be1b8],
+  [-.29,1.64,-2.4,WATCH],[1.69,2.1,-2.65,WATCH],[2.26,2.66,-2.61,WATCH]
 ])
-onStage(16,7.3,-.45,[
-  [-1.85,-.26,.08,EXERCISE,1.15,0xff783b],[0,-.35,0,EXERCISE,1.13,0xffffff],
-  [1.78,-.22,-.08,EXERCISE,1.17,0x28c3a0],[-1.11,1.41,.04,EXERCISE,1.12,0xffcf66],
-  [.94,1.44,-.06,EXERCISE,1.16,0x6accd4]
+onStage(-14.7,11.8,0,[
+  [-2.08,1.06,-2.79,WATCH],[.07,1.13,PI,WATCH],[1.34,1.11,2.76,CHAT]
 ])
-// A group watching the pass from either edge of the playing field.
-for(const [x,z,h,col] of [[-1.78,-2.64,1.14,0x0c8e99],[-.94,-2.77,.93,0xff5539],
-  [.64,-2.54,1.16,0xffffff],[-.95,2.68,1.08,0x31779a],[.86,2.68,1.13,0xf69a31],[1.5,2.3,.9,0x147368]])
-  stand(12.4+x,15.2+z,.15,atan2(-x,-z),WATCH,h,col)
+onStage(15.7,8.6,-.38,[
+  [-1.26,-.68,.08,EXERCISE,.86,0xff783b],[0,-.68,0,EXERCISE,.92,0xffffff],
+  [1.26,-.68,-.08,EXERCISE,.87,0x28c3a0],[-1.26,.68,.04,EXERCISE,.89,0xffcf66],
+  [0,.68,0,EXERCISE,.84,0x1476aa],[1.26,.68,-.06,EXERCISE,.93,0xd85674]
+],.15)
+for(const [x,z,h,col] of [[-1.44,-2.28,.84,0x0c8e99],[-.76,-2.50,.78,0xff5539],
+  [.34,-2.34,.93,0xffffff],[-1.03,2.42,.83,0x31779a],[.47,2.58,.87,0xf69a31],[1.28,2.3,.79,0x147368]])
+  stand(courtX+x,courtZ+z,courtY,atan2(-x,-z),WATCH,h,col)
+
+onStage(18.56,-2.37,-.446,[
+  [-.4,.51,.22,SPEAKER,.83,0x9ee75d],[.28,1.42,-2.89,WATCH],
+  [-.64,1.82,2.87,WATCH],[.92,1.69,-2.22,CHAT]
+])
 
 // Pose a single articulated figure. Foot contact uses the actual displacement
 // along the path, so faster and taller pedestrians keep their feet planted.
@@ -84,7 +113,7 @@ function figure(g,t,look,x,z,ground,a,action,travel=0,pass=null) {
   // The spectators track the moving pass with the head first and shoulders
   // following a little later. Feet stay in place.
   const watchingBall=action===WATCH&&ground===.15
-  const follow=watchingBall?atan2(12.4+2.04*sin(PI*(t-.29)/turn)-x,15.2-z)-a:0
+  const follow=watchingBall?atan2(courtX+1.93*sin(PI*(t-.18)/turn)-x,courtZ-z)-a:0
   const gaze=atan2(sin(follow),cos(follow))
   const s=sin(a)*h, c=cos(a)*h
   function p(l,y,f){return [x+c*l+s*f,ground+y*h,z-s*l+c*f]}
@@ -213,11 +242,11 @@ function figure(g,t,look,x,z,ground,a,action,travel=0,pass=null) {
   }
 }
 
-const players=[costume(1.34,0x05778d),costume(1.34,0xde3739)]
+const players=[costume(.96,0x05778d),costume(.96,0xde3739)]
 players[0].pants=0x142f55
 players[1].pants=0x25344b
 players[0].shoes=players[1].shoes=0xfff7eb
-const courtY=.15, range=2.605, axis=.12
+const range=2.28, axis=.12
 const dx=cos(axis), dz=-sin(axis)
 const turn=2.32, air=1.37
 // Time since releasing, forward ball centre, vertical centre, knee compression,
@@ -258,7 +287,7 @@ function game(g,t){
   let d,b
   for(let i=0;i<2;i++){
     const side=2*i-1, pose=passerPose(mod(tick+i*turn,2*turn))
-    const x=12.4+side*range*dx, z=15.2+side*range*dz
+    const x=courtX+side*range*dx, z=courtZ+side*range*dz
     figure(g,t,players[i],x,z,courtY,axis-side*PI/2,PLAYER,0,pose)
     if(side===sign){d=side*(range-h*pose.f);b=pose.y*h}
   }
@@ -268,8 +297,8 @@ function game(g,t){
     // Ballistic free flight with gravity scaled by the scene's athlete height.
     b=h*passes[0][2]+.5*9.81*(h/1.8)*u*(air-u)
   }
-  const x=12.4+d*dx, y=courtY+b, z=15.2+d*dz
-  const ball=[x,y,z], r=.21
+  const x=courtX+d*dx, y=courtY+b, z=courtZ+d*dz
+  const ball=[x,y,z], r=h*.16
   g.shadow([x+b*.34,courtY+.01,z-b*.22],r+b*.026,r+b*.023,.42-b*.068)
   g.ball(ball,r,0xff680c)
   // Two curved seams and a small, sun-facing glint make spin visible close up.
@@ -287,7 +316,7 @@ function game(g,t){
       prev=v
     }
   }
-  g.ball([x-.096,y+.144,z+.105],.05,0xffcd58,.93)
+  g.ball([x-.46*r,y+.68*r,z+.51*r],.038,0xffcd58,.93)
 }
 
 function walk(g,t,w){

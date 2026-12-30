@@ -83,6 +83,15 @@ eclipse-sky canvas {
 [data-light="evening"] .vd-illumination::before {
   background:linear-gradient(178deg,#11254fb0 12%,#061e428e 45%,#00153b87 65%,#12113d47);
 }
+/* The lower bevel is circular and stays fixed under an orthographic orbit.
+   Only its near semicircle catches the evening light. */
+[data-light="evening"] .vd-illumination::after {
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 47.62% 21.41% at 50% 68.58%,
+    transparent 93%,#36f2a71c 97%,#59ffada3 99.1%,#c9ffb0df 99.7%,#50ffbd52 100.5%,transparent 104%);
+  -webkit-mask-image:linear-gradient(transparent 68.5%,#000 76%);
+  mask-image:linear-gradient(transparent 68.5%,#000 76%);
+}
 .vd-illumination i{
   display:block;position:absolute;left:0;top:0;aspect-ratio:1;
 }
@@ -93,10 +102,13 @@ eclipse-sky canvas {
 .vd-tower {
   background:radial-gradient(ellipse 47% 49%,#ffdb8770,#ffcd7e54 41%,#ffca5e17 82%,transparent);
 }
+.vd-dome {
+  background:radial-gradient(ellipse 50% 43%,#d9f6ff7d 1%,#6cacfc56 41%,#588cf622 78%,transparent);
+}
 .vd-vostok {
   background:radial-gradient(ellipse 24% 60%,#def9ff66 1%,#b1faff46 58%,transparent 97%);
 }
-.vd-glass { background:radial-gradient(ellipse 45% 40%,#a4ffca6e,#6af6d34a 47%,transparent); }
+.vd-glass { background:radial-gradient(ellipse 45% 40%,#95faff8a,#32c6ff52 47%,transparent); }
 .vd-water {
   background:radial-gradient(ellipse 50% 31%,#f0fffb75 1%,#66feff68 29%,#47d4ec58 62%,transparent 100%);
 }

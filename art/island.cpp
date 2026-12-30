@@ -1,6 +1,5 @@
 #include <bits/stdc++.h>
 using namespace std;
-extern "C" size_t WebPEncodeRGBA(const uint8_t*,int,int,int,float,uint8_t**);
 const float pi=M_PI, tau=2*pi;
 mt19937 rng(741);
 float R(float x=0,float y=1){return x+(y-x)*(rng()/4294967296.);}
@@ -52,9 +51,10 @@ struct Camera{
 struct Img{
  Camera m;int w,h;vector<float>D;vector<V>N,K;
  bool depth;
+ float nearClip=1000.f;
  Img(Camera cam,bool dep):m(cam),w(cam.w),h(cam.h),depth(dep),D(w*h,-1000.f){if(!dep)N.resize(w*h),K.resize(w*h);}
  void plot(int k,float z,V c,V n){
- if(z<=D[k])return; D[k]=z;if(!depth)N[k]=n,K[k]=c;}
+ if(z>nearClip||z<=D[k])return; D[k]=z;if(!depth)N[k]=n,K[k]=c;}
  void draw(){
  for(auto &f:T){
   V a=m.project(f.p),b=m.project(f.q),c=m.project(f.r),p=b-a,q=c-a;
@@ -78,20 +78,26 @@ struct Img{
  }
  }
 };
-V light=V{-.61,.96,.87}.norm();
+#include "materials.h"
+#include <zstd.h>
+V light=V{.67,.84,.39}.norm();
 Img sun(Camera(light,3020,3020,66,.59),true);
-const int S=10;
-void frame(int frame,int W,int SS,float quality,bool between){
- float a=-.30+(frame+(between?.5:0))*tau/720.,b=.317f;
- bool detail=frame>=720;
+const int S=5;
+void frame(int frame,int W,int SS){
+ float a=frame*tau/1440.,b=.344f;
+ bool detail=frame>=1440;
  int H=detail?W*9/20:W*3/4,w=W*SS,h=H*SS;
- int zone=max(0,frame-720);
- V centers[]={ {-16,1.53,4.5}, {-13,1.91,-4}, {-11.25,1.7,12},{12.4,1.44,15.2},{16,1.9,7.3} };
- float views[]={-.52,-.28,.21,-.21,.18};
+ int zone=max(0,frame-1440);
+ V centers[]={ {-10.7,1.1,-5.8}, {11.85,2.62,-8.44}, {-14.7,1.2,11.8},{12.72,.91,7.08},{15.86,1.65,-.23} };
+ float views[]={-.89,.21,.55,-.065,.136};
  if(detail){a=views[zone];b=.54f;}
- Camera cam(V{0,sinf(b),cosf(b)}.rot(-a),w,h,detail?(zone==3?13.9:17):51.6,.627);
+ Camera cam(V{0,sinf(b),cosf(b)}.rot(-a),w,h,detail?(zone==1?16.5:11):51.6,.613);
  if(detail){ V center=cam.project(centers[zone]);cam.xc+=w*.5-center.x;cam.yc+=h*.5-center.y;}
- Img pic(cam,false);pic.draw();
+ Img pic(cam,false);
+ // The training camera sits inside the park, between the lamps and the mats.
+ // Clip exhibits behind that camera, keeping their shadows on the pavement.
+ if(detail && zone==3)pic.nearClip=10.12f;
+ pic.draw();
  auto &D=pic.D;
  vector<uint8_t> rgba(W*H*4),depth(W*H);
  V dirs[S];for(int i=0;i<S;i++){float a=i*2.399964,r=(.1+1.5*pow((i+.1)/S,2)); dirs[i]=V{cosf(a),sinf(a),0}*r;}
@@ -114,43 +120,53 @@ void frame(int frame,int W,int SS,float quality,bool between){
    if(sun.D[si]>s.z+.035f+(fabs(dx)+fabs(dy))*.045f)oc++;
  }
  float A=expf(-ao*2.45f/S),sh=1-oc/S;
- float sky=.53f+.12f*N.y;
- float lit=sh*sat(nl)*.61f,gloss=powf(sat(halfV.dot(N)),30)*sh;
- V tint=V{.94,.926,1.048}*sky+V{1.17f,1.042f,.897f}*lit+V{.16,.12,.053}*sat(-N.y);
- float grit=1+(rnd()-.5f)*(c.y>c.x*1.05?.12f:.04f);
- V cc=c*tint*(grit*A)+V{40,42,34}*gloss+V{5,9,6}*sat(1-sh);
- if(c.y>c.x*1.07f){cc=cc+V{28,40,8}*(sh*sat(1-N.dot(cam.d)));}
- if(c.x>215&&c.x>c.y*1.16f&&c.z<96){
-    cc=cc*1.14f+V{165,112,41}*(powf(sat(halfV.dot(N)),10)*sh);
-   }
-   if(c.x>380)cc=c;
-   if(c.z<0){
-    float a=atan2f(p.x,p.z),y=-p.y;
-    float streak=powf(.5f+.5f*cosf(5*(a+1.)),13);
-    float flare=powf(.5f+.5f*cosf(3*a+5.1),8);
-    float band=expf(-y*3)+.63*expf((y-3.0)*4);
-    float grid=(fmodf(fabs(a+pi)*78,1)<.06||fmodf(fabs(y)*1.6f,1)<.025)?.1:0;
-    cc=V{5,42,30}+V{33,91,38}*(band+grid)+V{104,98,50}*(streak*nl*nl)+V{13,53,40}*(flare*.66)+V{20,33,15}*(grit*.68f);
-    if(y<.15f||y>2.83f)cc=V{144,243,132}*(.73f+.28f*sat(nl))+V{107,36,30}*streak;
-   }
+ float facing=sat(N.dot(cam.d)),sky=.51f+.126f*N.y;
+ float lit=sh*sat(nl)*.644f,gloss=powf(sat(halfV.dot(N)),30)*sh;
+ V tint=V{.965,.989,1.179}*sky+V{1.27f,1.093f,.846f}*lit+V{.19,.129,.053}*sat(-N.y);
+ float noise=rnd()-.5f;
+ float grit=1+noise*(c.y>c.x*1.05?.103f:.028f);
+ V cc=c*tint*(grit*A)+V{36,32,21}*gloss+V{5,7,10}*sat(1-sh);
+ if(c.x==-1){
+    cc=paving(p,C(0xc8b5aa)*tint,A,sh,noise);
+ }else if(c.x<0){
+    cc=poolSurface(pic,p,u,v,D[k],c.x==-3);
+ }else if(c.z<0){
+    cc=rimGlass(p,nl,facing);
+ }else if(c.x>380){
+    cc=c;
+ }else if(c.y>c.x*1.07f&&c.y>c.z*1.18){
+    cc=cc*V{.85,.91,.79}+V{51,53,2}*(sh*sat(1-facing)) + V{9,12,0}*max(0.f,N.y-.28f);
+ }else if(c.x>211&&c.x>c.y*1.16f&&c.z<96){
+    float shine=powf(sat(halfV.dot(N)),7)*sh;
+    cc=cc*V{1.29,1.17,.9}+V{191,157,74}*shine+V{87,54,13}*sat(1-facing);
+ }else if(c.z>c.x*1.56f&&c.z>109){
+    cc=enamel(cc,N,halfV,sh,facing)+V{10,22,47}*sh;
+ }else if(c.x>210&&c.z>180){
+    cc=enamel(cc,N,halfV,sh*.35,facing)+V{37,21,6}*sat(1-N.y)*sat(1-facing)*sh;
+ }
+ if(c.x>0 && c.z>=0){
+    // Warm low-angle light catches the east silhouette, with cool ambient fill.
+    cc=cc*V{1.023,.978,.988}+V{23,12,2}*sat(nl)*sh*sat(1-facing);
+ }
    col=col+cc;
  }
  if(!n)continue; col=col*(1.f/n); depth[x+y*W]=uint8_t(clamp(147.f+nearZ*3.93f,36.f,253.f));
  auto film=[](float c){c=(c-75)*1.01+75;if(c>220)c=220+35*(1-expf((220-c)/35));return uint8_t(clamp(c,0.f,255.f));};
  int k=(x+y*W)*4;rgba[k]=film(col.x);rgba[k+1]=film(col.y);rgba[k+2]=film(col.z);rgba[k+3]=(n*255)/(SS*SS);
  }
- if(frame<725){
- char name[160]; sprintf(name,between?"art/frames/%03d-mid.data":"art/frames/%03d.data",frame);
- FILE*raw=fopen(name,"wb");
- fwrite(rgba.data(),1,W*H*4,raw);
- fwrite(depth.data(),1,W*H,raw);fclose(raw);
- if(frame<720)return;
- }
- uint8_t*out;size_t bytes=WebPEncodeRGBA(rgba.data(),W,H,W*4,quality,&out);char name[100];if(detail)sprintf(name,"art/frames/zone-%d.webp",zone);else sprintf(name,"art/frames/%03d.webp",frame);
- FILE*file=fopen(name,"wb");fwrite(out,1,bytes,file);fclose(file);free(out);
+ // Store colour and depth together so every moving object can be
+ // occluded by the architecture at its actual viewing angle.
+ char name[160];snprintf(name,sizeof(name),"art/frames/%04d.zst",frame);
+ rgba.insert(rgba.end(),depth.begin(),depth.end());
+ vector<uint8_t> out(ZSTD_compressBound(rgba.size()));
+ size_t bytes=ZSTD_compress(out.data(),out.size(),rgba.data(),rgba.size(),1);
+ if(ZSTD_isError(bytes))abort();
+ FILE* file=fopen(name,"wb");
+ if(!file||fwrite(out.data(),1,bytes,file)!=bytes)abort();
+ fclose(file);
 }
 void pavilion(){
- V p={1.15f,.08,-8.7f};
+ V p=O;
  auto step=[&](float y,float w,float h,float d,V c){box(p+Y*y,w,h,d,c);};
  for(int i=0;i<7;i++)step(.105*i,13.6-i*.25,.108,11.45-i*.3,stone*R(.86,.99));
  step(.73,11.75,.28,9.52,ice);
@@ -290,45 +306,23 @@ void statue(V p,float a,float h=1.75,V color=gold){
  }
 }
 void fountain(){
- V p={1.65f,.11f,7.6f};
- V bronze=C(0xb37121),blue=C(0x3e91ab);
+ V p={-4.4f,.11f,10.45f};
+ V bronze=C(0xb37121),blue={-3,0,1};
  cyl(p,5.99,.07,stone,-1,100);
  ring(p,5.85,.21,.24,bronze,0,tau,140);
  ring(p+Y*.22,5.89,.285,.048,gold,0,tau,140);
  cyl(p,5.64,.16,blue,-1,125);
- for(int i=0;i<320;i++){
-  V u=p+Z.rot(R(0,tau))*R(3.6,5.61)+Y*.161;
-  box(u,R(.04,.34),.002,.035,blue*R(.58,1.43),R(-.9,.9));
- }
- cyl(p,3.63,.55,C(0x785338),3.53,96);
+  cyl(p,3.63,.55,C(0x785338),3.53,96);
  cyl(p+Y*.54,3.53,.25,bronze,-1,96);
  cyl(p+Y*.79,3.62,.08,gold,-1,96);
  cyl(p+Y*.87,3.51,.012,C(0x79bdc0),-1,96);
  cyl(p+Y*.9,1.35,.06,bronze,1.35,50);
- for(int i=0;i<14;i++){
-  float a=tau*i/14;
+ for(int i=0;i<16;i++){
+  float a=tau*i/16;
   V f=p+Z.rot(a)*3+Y*.879;
   cyl(f,.41,.1,bronze);cyl(f+Y*.09,.37,.09,gold,.32);
-  statue(f+Y*.18,a,1.735);
+  statue(f+Y*.18,a,1.98);
  }
-}
-void stage(V p,float a,int k){
- auto pt=[&](float x,float y,float z){return p+V{x,y,z}.rot(a);};
- cyl(p,4.1,.124,stone,-1,80);cyl(p+Y*.124,3.8,.146,k==2?C(0x79d7bc):C(0x46715d),-1,80);
- ring(p+Y*.23,3.7,.06,.05,ice,0,tau,75);
- box(pt(0,.27,-1.76),6.25,3.46,.37,pine,a);
- box(pt(0,.54,-1.537),5.97,3.01,.13,metal,a);
- box(pt(0,.64,-1.454),5.76,2.83,.04,C(k?0x0c644b:0x345820),a);
- for(int s:{-1,1}){
-  box(pt(s*3.08,.26,-.82),.34,3.41,2.18,stone,a);
-  box(pt(s*3.08,.28,.30),.18,3.3,.07,pine,a);
-  box(pt(s*2.89,.56,-.74),.045,2.8,1.78,C(0x6eac34),a);
-  for(int i=0;i<9;i++)box(pt(s*2.854,.97+i*.22,-.61),.025,.059,.81,mint,a);
-  for(int j=0;j<4;j++)box(pt(s*3.23,.26,-1.75+j*.655),.13,3.44,.09,ice,a);
- }
- box(pt(0,3.71,-.79),6.61,.25,2.51,ice,a);
- for(int j=0;j<=30;j++)box(pt((j-15)*.207,3.958,-.82),.018,.023,2.35,metal,a);
- box(pt(0,3.606,.38),5.92,.11,.08,mint,a);
 }
 void lamp(V p,bool banner=false){
  const V f=C(0x302b25);
@@ -358,7 +352,7 @@ void smallHall(V p,float w,float h,float a,bool dome){
  box(pt(0,h,0),w,.27,w*.76,ice,a);
  box(pt(0,h+.28,0),w*.91,.33,w*.68,stone,a);
  box(pt(0,h+.55,0),w*.95,.1,w*.73,ice,a);
- if(!dome){if(w<4)return;
+ if(!dome){if(w<4.5)return;
   box(pt(0,h+.65,0),w*.42,.73,w*.42,pale,a);
   box(pt(0,h+1.38,0),w*.3,1.62,w*.3,ice,a);
   box(pt(0,h+3,0),w*.33,.12,w*.33,gold,a);
@@ -373,15 +367,6 @@ void smallHall(V p,float w,float h,float a,bool dome){
  }
  cyl(base+Y*r*.89,.232,.54,pale,.197);ball(base+Y*(r*.89+.6),.13,gold);
 }
-void rocket(V p){
- cyl(p,1.48,.63,metal);cyl(p+Y*.62,1.61,.18,ice);cyl(p+Y*.8,.46,6.51,ice,.32);
- cyl(p+Y*7.31,.32,1.25,stone,.044);cyl(p+Y*6.28,.341,.176,C(0xe73b20));
- for(int i=0;i<4;i++){V u=Z.rot(i*pi*.5+.51);
- cyl(p+Y*.82+u*.59,.352,.49,C(0x993710),.31);
- rod(p+Y*1.3+u*.59,p+Y*4.96+u*.389,.33,ice,.064,16);
- cyl(p+Y*.85+u*.59,.246,.181,dark);
- }
-}
 void flowers(V p,float width,float depth){
  for(int i=0;i<16;i++){
   V q=p+V{R(-width,width),.13f,R(-depth,depth)};
@@ -391,97 +376,14 @@ void flowers(V p,float width,float depth){
   for(int j=0;j<19;j++)ball(q+V{R(-r,r),R(.66,1.16)*r,R(-r,r)},R(.027,.091),c);
  }
 }
-void scenery(){
- cyl({0,-2.98,0},24.73,2.99,V{0,0,-1},25,288);
- cyl({0,-3,0},24.76,.09,V{127,249,171},24.8,288);
- cyl({0,0,0},25,.065,grass,-1,288);
- ring({0,0,0},25.013,.131,.093,V{410,376,168},0,tau,288);
- V path=C(0xd8cbbf);
- ring(O,24.914,24.91,.072,path,-.189,.189,48);
- box({.93f,0,10.22},8.6,.077,26.4,path);
- box({0,0,-1.45},37,.076,5.7,path);
- box({0,0,6.5},35,.072,3.51,path);
- cyl({1.65,0,7.6},8.51,.082,path,-1,97);
- ring(O,20.8,2.56,.074,path,0,tau,160);
- box({1.15,0,-9.62},15.65,.074,15.2,path);
- box({0,0,-16.45},6,.069,6.25,path);
- for(int i=-4;i<=6;i++)box({float(i)*.782f,.082,11.88},.023,.002,21.6,stone*.758);
- for(int i=-1;i<32;i++)box({.81,.083,i*.728f+.65f},7.6,.002,.021,stone*.737);
- pavilion();fountain();
- for(int k:{-1,1})for(int j:{-1,1})statue({1.15f+j*3.09f,9.54f,-8.7f+k*2.26f},k*pi*.5+.63,1.38,C(0x517465));
- stage({-16,.09,4.5},.65,0);stage({-13,.09,-4},.65,1);stage({16,.09,7.3},-.45,2);
- smallHall({-19.6,.08,-6.75},5.24,3.64,.71,false);
- smallHall({-8.29,.08,-19.13},5.7,4.23,.16,true);
- smallHall({16.27,.08,-11.92},4.9,3.37,-.43,true);
- smallHall({20.62,.08,-2.1},4.78,3.47,-.88,true);
- smallHall({10.16,.08,-17.08},6.04,4.8,-.16,false);
- smallHall({-.23,.08,-20.4},7.8,3.4,pi,true);
- smallHall({16.4,.08,-4.46},3.78,2.85,-.31,false);
- rocket({16.4,3.52,-4.46});
- for(int j=-2;j<=2;j++)lamp({j*3.43f,.1,-15.89});
- for(int i=0;i<4;i++){
-  V q={-8.1f-i*2.21f,.085,11.85f};box(q,1.88,.817,1.15,wood);box(q+Y*.813,2.02,.07,1.27,ice);
-  cyl(q,.05,2.03,metal);cyl(q+Y*2.02,1.21,.59,i%2?stone:pale,.086,9);
-  ball(q+Y*2.62,.061,gold);for(int j=0;j<9;j++)ball(q+V{R(-.78,.78),.98f,R(-.41,.41)},.136,j%2?C(0xfcd42b):C(0xec492e));
- }
- box({-15.61f,.087,10.55f},2.65,2.18,2.31,wood);
- box({-15.61f,2.28f,10.55f},2.99,.22,2.66,ice);
- box({-15.61f,.36f,11.73f},2.28,1.62,.07,dark);
- V field={12.4f,.089,15.2f};
- cyl(field,4.32,.039,pale,-1,88);cyl(field+Y*.04,4.18,.023,C(0xe9a962),-1,88);
- for(int s:{-1,1}){
-  V q=field+X*(s*2.13);
-  cyl(q+Y*.064,1.77,.006,C(0x99c858),-1,62);
-  ring(q+Y*.062,1.79,.06,.011,ice,0,tau,62);
-  box(q+X*1.93*s+Y*.12,.059,1.87,.068,metal);
-  box(q+X*1.933*s+Y*1.66,.076,.54,.77,ice);
-  ring(q+X*1.69*s+Y*1.73,.254,.039,.04,C(0xe76c24),0,tau,24);
- }
- ring(field+Y*.069,1.029,.07,.012,ice);
- box(field+Y*.071,.06,.009,8.23,ice);
- for(int s:{-1,1}){
-  for(int i=0;i<31;i++){
-   float a=i*.085+.255;V f=Z.rot(s*a)*23.12;
-   bool front=s>0&&i<12;
-   if(i%2==0||i%3==0)tree(f,(front?R(1.05,1.73):i<8?R(1.74,3.3):R(4.4,6.58)));
-   if(i%3==1)pineTree(f,front?R(1.01,1.93):R(2.3,4.87));
-   for(int j=0;j<5;j++)bush(f+V{R(-.87,.87),.24f,R(-1,1)},R(.34,.84),grass*R(.5,.98));
-  }
-  for(float a:{.23f,.49f,.72f,1.423f,1.6f,2.12f,2.5f}){
-   V p=Z.rot(s*a)*21.69;flowers(p,.61,.65);if(s<0||a>1.3)lamp(p+X*.73);
-  }
-  for(float z:{17.83f,20.13f}){
-   V f={s*4.68f,.105f,z};if(s<0)lamp(f,z<18);
-   flowers(f+X*(s*1.07f),.65,1.27);
-   for(int m=0;m<4;m++)bush(f+V{s*.55f,.27f,m*.61f},R(.29,.48),grass*.58);
-   V b=f+Z*.18-X*s*.62;box(b,.47,.29,1.45,metal);box(b+Y*.29,.48,.07,1.57,wood);box(b+Y*.31+X*s*.21,.08,.3,1.57,wood);
-  }
-  for(float z:{1.46f,9.81f,12.7f}){
-   V p=V{1.65f+s*(z==1.46f?6.92f:8.08f),.12,z};if(s<0||z<11)lamp(p,true);flowers(p+X*s*1.23,.67,.87);
-  }
-  if(s>0)lamp({s*11.3f,.1f,-1},true);
-  for(int i=0;i<5;i++)bush({1.6f+s*(7.13f+i*.789f),.31f,2.52f},.466,grass*R(.56,.87));
-  for(int i=0;i<5;i++)tree({float(s*R(7.96,10.49)),0,-8.51f-i*1.74f},R(3,5.83));
- }
- for(V u:vector<V>{{-8,0,17.41},{-12,0,15.4},{-16.61,0,13.3},{-7.1,0,-4.7},{-20,0,2.3},{10.52,0,1.4},{12.42,0,-2.76},{17,0,12.14},{20.51,0,2.11},{13,0,-9.5},{-17,0,-13.52}}){
-  tree(u,u.x>0&&u.z>10?R(1.36,1.62):R(2.65,4.72));flowers(u+Z*.71,.98,.56);
- }
- for(V u:vector<V>{{7.71,0,19.59},{-6.88,0,19.02},{-18.76,0,11.79},{19.21,0,9.54},{-16.92,0,-2.1},{12.2,0,2.16},{9.94,0,-15.08},{-10,0,-8.8}}){
-  tree(u,u.x>0&&u.z>10?1.64:R(2.38,3.46),0xdf94ce);flowers(u+Z*.56,.87,.69);
- }
- for(V u:vector<V>{{8.1,0,15.45},{12.43,0,1.7},{-6.5,0,16.26},{-10.52,0,16.12},{-15,0,15.67},{-18.2,0,8.26},{-19.83,0,7.57},{11.57,0,-11.9},{12.48,0,-14.77},{12.61,0,11.21},{7.05,0,18.2},{17.14,0,-3.21},{18.55,0,-6.87},{16.1,0,1.22}})pineTree(u,(u.x>0&&u.z>10)?R(1.26,2.1):R(2.75,5.12));
- for(int i=0;i<13;i++){
- V a=Z.rot(1.92+i*.208f)*22.98;
- tree(a,R(4.63,7.32));}
- for(int i=0;i<5;i++)tree({-16.f+i*1.57f,0,-9.7f},R(4.1,5.45));
- lamp({20.21f,.13f,12.39f});
- for(int i=0;i<3;i++)flowers({4.5f+i*.51f,.08f,19.4f+i*1.18f},.49,1.73);
- for(int i=0;i<2;i++)flowers({-12.f-i*2.6f,.08f,17.4f-i*1.78f},.54,1.13);
-}
+#include "exhibition.h"
+#include "aircraft.h"
+#include "park.h"
 int main(int argc,char**argv){
+ if(argc!=6)return 2;
  scenery();cerr<<T.size()<<" triangles, "<<B.size()<<" leaf and decorative primitives\n";
  sun.draw();
  int begin=atoi(argv[1]),stop=atoi(argv[2]),stride=atoi(argv[3]),w=atoi(argv[4]),ss=atoi(argv[5]);
  #pragma omp parallel for schedule(dynamic) num_threads(2)
- for(int i=begin;i<stop;i+=stride){frame(i,w,ss,atoi(argv[6]),argc>7);if(i%12==0)cerr<<i<<' ';}
+ for(int i=begin;i<stop;i+=stride){frame(i,w,ss);if(i%12==0)cerr<<i<<' ';}
 }

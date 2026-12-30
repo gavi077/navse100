@@ -6,7 +6,7 @@
   position:absolute;pointer-events:none;overflow:visible;display:block
 }
 .vd-heart {
-  width:11.8%;height:auto;left:83.4%;top:48.45%;z-index:1;
+  width:11.8%;height:auto;left:85.9%;top:41.1%;z-index:1;
   transform-origin:50% 47%;rotate:6deg;isolation:isolate;
   filter:drop-shadow(1px 3px 1.5px #04361652) drop-shadow(0 0 8px #8cff65a6);
   animation:vd-beat var(--vd-period) ease-in-out infinite
@@ -124,7 +124,7 @@
   .vd-ready .b3{width:15px;right:6%;top:65%}
   .vd-ready .b4{width:8px}
   .vd-ready .vd-monitor{display:none}
-  .vd-heart{width:13%;left:82.8%;top:47.78%}
+  .vd-heart{width:13%;left:85.3%;top:40.4%}
   .vd-haze{top:52%;right:-24%;opacity:.37}
   .vd-river{bottom:9%}
   .vd-ready .fireflies i:nth-child(2n){display:none}
@@ -137,8 +137,13 @@
 
 /* Keep the engraved name and gateway facing the visitor on the glass rim. */
 .island-badge {
-  position:absolute;left:28.7%;top:81.35%;width:42.6%;height:auto;z-index:1;
-  filter:drop-shadow(0 0 2px #c6ff5e7a);pointer-events:none
+  position:absolute;left:28.7%;top:81.47%;width:42.6%;height:auto;z-index:1;
+  stroke:#edff8b;filter:drop-shadow(0 0 2px #d6ff5e7a);pointer-events:none
+}
+.island-badge g[stroke-width="2.1"] {stroke:#fff5aa}
+.island-badge text {fill:#fff6ac}
+[data-light="evening"] .island-badge {
+  filter:drop-shadow(0 0 2px #cbff3d) drop-shadow(0 0 7px #aaff83ad)
 }
 .model .poster {filter:none}
 .model .marker{

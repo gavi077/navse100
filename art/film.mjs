@@ -1,13 +1,13 @@
 // Bake moving geometry and colour together, so phones decode only one normal
 // video surface. A union of visible pixels gives the soft static edge mask.
-import fs from 'node:fs'
+import {readFrame,width as w,height as h,steps as frames} from './frame.mjs'
 import {spawn,execFileSync} from 'node:child_process'
 import {once} from 'node:events'
 import {IslandRenderer} from './island-motion.js'
-const w=896,h=672,N=w*h,frames=1440,fps=15
+const N=w*h,fps=15
 const count=+(process.argv[2]||frames), trial=count!==frames
 const root=trial?'/tmp/':'dist/assets/'
-const main=new IslandRenderer(w,h), plane=new Uint8ClampedArray(N*5), mask=new Uint8Array(N)
+const main=new IslandRenderer(w,h), mask=new Uint8Array(N)
 const sky=new Uint8ClampedArray(N*4)
 for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const dx=(2*x-w)/w,dy=(2*y-h)/h
@@ -16,19 +16,17 @@ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const shade=Math.max(0,dy+.02)
   sky.set([9+38*haze+21*rim,36+61*haze+19*rim-6*shade,28+20*haze-3*rim-2*shade,255],(x+y*w)*4)
 }
-function target(path,size,crf){
+function target(path,size,crf,limit){
   return ['-map','0:v','-vf','scale='+size+':-2:flags=lanczos,format=yuv420p',
-    '-c:v','libx264','-threads','2','-preset','slow','-crf',String(crf),'-g','36','-keyint_min','12',
+    '-c:v','libx264','-threads','2','-preset','medium','-crf',String(crf),'-g','36','-keyint_min','12',
+    '-maxrate',limit+'k','-bufsize',(limit*2)+'k',
     '-refs','2','-bf','2','-movflags','+faststart','-an',root+path+'.mp4']
 }
 const ff=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','rawvideo','-pixel_format','rgba','-video_size',w+'x'+h,'-framerate',String(fps),'-i','pipe:0',
-  ...target('island-small',480,28.5),...target('island',640,27)],{stdio:['pipe','ignore','inherit']})
+  ...target('island-small',480,28.5,360),...target('island',832,26,1640)],{stdio:['pipe','ignore','inherit']})
 const done=once(ff,'exit')
 for(let i=0;i<count;i++){
-  const id=Math.floor(i/2),path=(process.env.FRAMES_DIR||'art/frames')+'/'+String(id).padStart(3,'0')+(i%2?'-mid':'')+'.data'
-  const fd=fs.openSync(path,'r')
-  if(fs.readSync(fd,plane)!==plane.length)throw Error('missing frame '+i)
-  fs.closeSync(fd)
+  const plane=readFrame(i)
   main.setBase(plane,i*.25,plane.subarray(N*4))
   const rgba=main.paint(.29+i/frames*60.32,true)
   for(let k=0,j=0;k<N;k++,j+=4){

@@ -68,11 +68,11 @@ function start(atmosphere){
   }
   tick();setInterval(tick,1000)
   const zones=[
-    [-16,4.5,5.08,'Пройдите базовые измерения и обсудите со специалистом, какие показатели полезно отслеживать. Перечень доступных обследований уточняется.'],
-    [-13,-4,5.04,'Лекции о сне, питании и движении. Выберите тему в программе и подготовьте свой вопрос для обсуждения с экспертом.'],
-    [-11.5,12,3.48,'Познакомьтесь с локальными продуктами и научитесь читать состав на упаковке. В витрине можно собрать подборку по региону и цели.'],
-    [11.2,17.25,3.9,'Присоединитесь к группе на свежем воздухе. Возьмите воду и удобную обувь, выбирайте нагрузку в своём темпе.'],
-    [16,7.3,5.13,'Узнайте, как представить инициативу своего города на конкурсе и описать результаты работы команды.']
+    [-10.7,-6.1,3.28,'Пройдите базовые измерения и обсудите со специалистом, какие показатели полезно отслеживать. Перечень доступных обследований уточняется.'],
+    [9.3,-9.42,6.11,'Лекции о сне, питании и движении. Выберите тему в программе и подготовьте свой вопрос для обсуждения с экспертом.'],
+    [-14.7,11.8,2.91,'Познакомьтесь с локальными продуктами и научитесь читать состав на упаковке. В витрине можно собрать подборку по региону и цели.'],
+    [11.6,6.5,2.8,'Присоединитесь к группе на свежем воздухе. Возьмите воду и удобную обувь, выбирайте нагрузку в своём темпе.'],
+    [14.17,1.33,2.49,'Узнайте, как представить инициативу своего города на конкурсе и описать результаты работы команды.']
   ]
   const pins=all('.marker'),motion=$('#motion'),model=$('.model'),poster=$('.model .poster'),film=$('.island-film')
   const mobile=matchMedia('(max-width: 740px), (pointer: coarse)').matches
@@ -109,15 +109,15 @@ function start(atmosphere){
   })
   function position(deg){
     sky?.position?.(deg)
-    const a=deg*Math.PI/180-.30,c=Math.cos(a),s=Math.sin(a)
+    const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
     const radius=34/(model.clientWidth||680)
     const placed=[]
     pins.forEach((button,i)=>{
       const [x,z,y]=zones[i],depth=z*c-x*s
-      let left=.5+(x*c+z*s)/51.6,top=.627-(y*Math.cos(.317)-depth*Math.sin(.317))/(51.6*.75)
+      let left=.5+(x*c+z*s)/51.6,top=.613-(y*Math.cos(.344)-depth*Math.sin(.344))/(51.6*.75)
       if(depth<0)top-=.06*Math.max(0,1-Math.abs(left-.5)*5)*Math.min(1,-depth/5)
       // Keep the action targets clear of the floating ECG, especially on phones.
-      left=Math.min(left,.893-(.068+radius*.55)*Math.sqrt(Math.max(0,1-((top-.55)/.137)**2)))
+      left=Math.min(left,.918-(.068+radius*.55)*Math.sqrt(Math.max(0,1-((top-.476)/.137)**2)))
       for(let count=0;count<8&&placed.some(p=>Math.hypot(p[0]-left,(p[1]-top)*.75)<radius);count++)top-=radius*.57
       placed.push([left,top])
       button.style.left=(left*100)+'%';button.style.top=(top*100)+'%'
@@ -384,7 +384,7 @@ function start(atmosphere){
   let focusTimer
   function focusZone(i){
     const [x,z]=zones[i]
-    const start=lastAngle,end=(.30-Math.atan2(x,z))*180/Math.PI
+    const start=lastAngle,end=-Math.atan2(x,z)*180/Math.PI
     const delta=norm(end-start+180)-180
     // Coalesce seeks. No animation loop while the video decoder is busy.
     suspend(780)
